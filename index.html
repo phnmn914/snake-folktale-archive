@@ -9,7 +9,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.16"></script>
-<!-- 중국 설화 및 예비 데이터 호환용 -->
 <script src="data.js"></script>
 <script>
 if (window.tailwind) tailwind.config = {
@@ -31,8 +30,12 @@ if (window.tailwind) tailwind.config = {
   .bar{transition:width .7s cubic-bezier(.2,.7,.2,1)}
   mark{background:#FFF0A8;color:inherit;border-radius:3px;padding:0 1px}
   strong.kw{font-weight:800;color:#2E4F0E;background:#EFF7E3;border-radius:3px;padding:0 2px}
+  .fn-anchor{position:relative;display:inline}
   .fn-btn{display:inline-flex;align-items:center;justify-content:center;margin:0 2px;padding:0 6px;height:20px;border-radius:999px;background:#EFF7E3;border:1px solid #B9DC86;color:#3B6416;font-family:Pretendard,sans-serif;font-size:11px;font-weight:700;vertical-align:super;cursor:pointer}
-  .fn-btn:hover{background:#9BCB5B;color:#1E1E1E;border-color:#9BCB5B}
+  .fn-btn:hover,.fn-btn[aria-expanded="true"]{background:#9BCB5B;color:#1E1E1E;border-color:#7DB33E}
+  .fn-inline-popover{position:absolute;left:0;top:calc(100% + 6px);z-index:80;width:min(340px,78vw);padding:10px 12px;border-radius:12px;background:#1E1E1E;color:#FAFBF7;font-family:Pretendard,sans-serif;font-size:13px;line-height:1.55;box-shadow:0 12px 28px rgba(0,0,0,.25);border:1px solid #4A7A1C;text-align:left}
+  .fn-inline-popover .fn-pop-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;font-size:12px;font-weight:700;color:#B9DC86}
+  .fn-inline-popover button{background:transparent;color:#FAFBF7;border:1px solid rgba(255,255,255,.3);border-radius:6px;padding:1px 7px;font-size:11px;cursor:pointer}
   .scrap-btn{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #E4E8DA;background:#fff;color:#5F6656;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
   .scrap-btn:hover{border-color:#9BCB5B;color:#3B6416}
   .scrap-btn.saved{background:#EFF7E3;border-color:#9BCB5B;color:#3B6416}
@@ -88,8 +91,8 @@ if (window.tailwind) tailwind.config = {
     </a>
   </div>
 
-  <div id="panel" class="sticky z-20 mt-4" style="top:calc(var(--hh,60px) + 10px)">
-    <div class="rounded-2xl bg-white/95 backdrop-blur border border-line shadow-[0_8px_28px_-16px_rgba(30,40,20,.25)] p-4 sm:p-5 space-y-4">
+  <div id="panel" class="mt-4">
+    <div class="rounded-2xl bg-white border border-line shadow-[0_8px_28px_-16px_rgba(30,40,20,.25)] p-4 sm:p-5 space-y-4">
       <label class="relative block">
         <span class="sr-only">키워드 검색</span>
         <svg class="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4A7A1C" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -163,16 +166,6 @@ if (window.tailwind) tailwind.config = {
   </div>
 </footer>
 
-<!-- 각주 팝업 -->
-<div id="fn-popup" class="hidden fixed right-4 bottom-4 z-[60] max-w-md w-[calc(100%-32px)] rounded-2xl bg-ink text-white p-4 shadow-2xl" role="dialog" aria-live="polite">
-  <div class="flex items-center justify-between gap-2 mb-1.5">
-    <strong id="fn-title" class="text-sm text-leaf">각주</strong>
-    <button id="fn-close" type="button" class="px-2.5 py-1 rounded-lg border border-white/25 text-xs hover:bg-white/10">닫기</button>
-  </div>
-  <p id="fn-body" class="text-sm leading-relaxed text-white/95"></p>
-</div>
-
-<!-- 상세 / 비교 모달 -->
 <div id="modal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="m-title">
   <div class="absolute inset-0 bg-ink/40" data-close></div>
   <div id="m-panel" class="relative mx-auto my-3 sm:my-8 w-[calc(100%-20px)] max-w-3xl max-h-[calc(100vh-24px)] sm:max-h-[calc(100vh-64px)] flex flex-col rounded-2xl bg-white shadow-2xl overflow-hidden">
@@ -199,12 +192,6 @@ if (window.tailwind) tailwind.config = {
 const SCRAP_KEY = "snake_archive_scrap_v1";
 const KEYWORDS = ["구렁이", "구렝이", "구링이", "뱀", "이무기", "용", "지네", "두꺼비", "호랭이", "호랑이"];
 const CN_SOURCE = (typeof CHINA_TALES !== "undefined" && Array.isArray(CHINA_TALES)) ? CHINA_TALES : [];
-const CHINA_FIELD_MAP = { id: "id", title: "title", source: "source", motif_tags: "motif_tags", summary: "summary", content: "content" };
-const FIELD_MAP = {
-  id: "id", title: "title", province: "광역_지역", district: "세부_지역", region: "region",
-  form: "form", relation: "relation", nature: "nature", action: "action",
-  summary: "summary", text: "text"
-};
 const CATEGORIES = [
   { key: "form", label: "등장 형태", options: ["실제 동물", "인간 둔갑", "의인화"] },
   { key: "relation", label: "인간과의 관계", options: ["협력", "대립", "보은", "공존"] },
@@ -221,332 +208,4 @@ const QUESTIONS = [
   { q: "반려뱀을 데려온 첫날, 어디에 집을 꾸며 줄까요?", a: [["집 안 가장 아늑한 구석 자리", "U"], ["내 침대 옆", "B"], ["탁 트인 높은 창가", "I"], ["잠금장치 달린 공간", "D"]] },
   { q: "반려뱀 이름을 짓는다면?", a: [["복덩이", "U"], ["단짝", "B"], ["용이", "I"], ["흑요", "D"]] },
   { q: "주말에 반려뱀과 보내는 시간은?", a: [["집에서 같이 뒹굴뒹굴", "U"], ["동네 산책", "B"], ["산 넘고 물 건너 모험", "I"], ["각자 조용히 시간 보내기", "D"]] },
-  { q: "반려뱀에게 딱 하나 바란다면?", a: [["우리 집을 지켜 주기", "U"], ["내 마음을 알아주는 단짝", "B"], ["함께 쑥쑥 성장하기", "I"], ["낯선 사람 경계하기", "D"]] },
-  { q: "밤새 집 안을 헤집어 놓았어요!", a: [["복 들어올 자리 만드는 중", "U"], ["이유를 천천히 살펴본다", "B"], ["더 넓은 집을 알아본다", "I"], ["규칙을 다시 정한다", "D"]] },
-  { q: "친구가 '뱀을 왜 키워?'라고 묻는다면?", a: [["우리 집 복덩이거든", "U"], ["의리 있는 애가 없어", "B"], ["언젠가 용이 될 애야", "I"], ["매력이 있거든", "D"]] }
-];
-
-const $ = s => document.querySelector(s);
-const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const norm = v => String(v ?? "").replace(/[\s,·・/]/g, "");
-const same = (a, b) => norm(a) === norm(b);
-
-let TALES = [], PROVINCES = [], DISTRICTS = {}, FILTER_GROUPS = [];
-let scrappedIds = new Set(JSON.parse(localStorage.getItem(SCRAP_KEY) || "[]"));
-let onlyScrapped = false;
-const EMPTY = { q: "", form: "", relation: "", nature: "", province: "", district: "" };
-const state = { ...EMPTY };
-let sortBy = "id", viewMode = "grid", step = -1, answers = [], lastFocus = null, backFn = null, currentModalTaleId = null;
-
-function normalizeTales(rawList) {
-  return (rawList || []).map((r, i) => {
-    const o = {};
-    for (const k in FIELD_MAP) o[k] = r[FIELD_MAP[k]] ?? "";
-    if (!o.id) o.id = r.seq_no ?? (i + 1);
-    if (!o.title) o.title = r["제목"] || `설화 #${o.id}`;
-    if (!o.summary) o.summary = r["요약"] || "";
-    o.body_for_web = r.body_for_web || r["원문_정리본"] || o.text || "";
-    o.footnotes = Array.isArray(r.footnotes) ? r.footnotes : [];
-    o.province = String(o.province || "").trim();
-    o.district = String(o.district || "").trim();
-    if (!o.province && o.region) {
-      const [p, ...rest] = String(o.region).trim().split(/\s+/);
-      o.province = p || ""; if (!o.district) o.district = rest.join(" ");
-    }
-    o.region = [o.province, o.district].filter(Boolean).join(" · ");
-    o._hay = [o.title, o.body_for_web, o.summary, o.province, o.district].join(" ").toLowerCase();
-    return o;
-  });
-}
-
-function saveScraps() {
-  localStorage.setItem(SCRAP_KEY, JSON.stringify([...scrappedIds]));
-  $("#scrap-filter").textContent = `스크랩만 보기 (${scrappedIds.size})`;
-  $("#scrap-filter").classList.toggle("bg-leaf-soft", onlyScrapped);
-  $("#scrap-filter").classList.toggle("border-leaf", onlyScrapped);
-}
-function toggleScrap(id) {
-  const key = String(id);
-  if (scrappedIds.has(key)) scrappedIds.delete(key); else scrappedIds.add(key);
-  saveScraps();
-  renderGrid();
-  syncModalScrap(key);
-}
-function syncModalScrap(id) {
-  const btn = $("#m-scrap");
-  if (!currentModalTaleId || String(currentModalTaleId) !== String(id)) return;
-  const saved = scrappedIds.has(String(id));
-  btn.textContent = saved ? "스크랩됨" : "스크랩";
-  btn.classList.toggle("saved", saved);
-}
-
-function formatStoryBody(tale) {
-  const raw = tale.body_for_web || "";
-  if (!raw) return "<span class='text-sub'>원문이 등록되지 않았습니다.</span>";
-  const noteMap = new Map((tale.footnotes || []).map(n => [String(n.num), n.text]));
-  const tokens = [];
-  let html = esc(raw).replace(/\[\[fn:(\d+)\]\]/g, (_, num) => {
-    const idx = tokens.length;
-    tokens.push({ num, text: noteMap.get(String(num)) || "각주 내용이 없습니다." });
-    return `@@FN_${idx}@@`;
-  });
-  const kwRe = new RegExp(`(${KEYWORDS.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "g");
-  html = html.replace(kwRe, `<strong class="kw">$1</strong>`);
-  const words = state.q.split(/\s+/).filter(Boolean).map(w => esc(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  if (words.length) {
-    const qRe = new RegExp("(" + words.join("|") + ")", "gi");
-    html = html.replace(/(<[^>]*>)|([^<]+)/g, (m, tg, txt) => tg || txt.replace(qRe, "<mark>$1</mark>"));
-  }
-  return html.replace(/@@FN_(\d+)@@/g, (_, idx) => {
-    const item = tokens[Number(idx)];
-    return `<button type="button" class="fn-btn" data-tale-id="${esc(tale.id)}" data-fn-num="${esc(item.num)}">(${esc(item.num)})</button>`;
-  });
-}
-
-function hl(s) {
-  const e = esc(s);
-  const words = state.q.split(/\s+/).filter(Boolean).map(w => esc(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  if (!words.length) return e;
-  return e.replace(new RegExp("(" + words.join("|") + ")", "gi"), "<mark>$1</mark>");
-}
-
-const VIEWS = ["archive", "test", "china", "stats"];
-function show(name) {
-  if (!VIEWS.includes(name)) name = "archive";
-  VIEWS.forEach(v => $("#view-" + v).classList.toggle("hidden", v !== name));
-  document.querySelectorAll(".tab-btn").forEach(b => b.dataset.tab === name ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
-  if (name === "stats") animateBars();
-  window.scrollTo({ top: 0 });
-}
-document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => { location.hash = b.dataset.tab; }));
-window.addEventListener("hashchange", () => show(location.hash.slice(1)));
-
-const TAG_STYLE = { form: "bg-leaf-soft text-leaf-deep", relation: "bg-[#FDF3DC] text-[#8A5A0E]", nature: "bg-[#F1F2ED] text-sub", action: "bg-[#E6F1FA] text-[#2F5F86]" };
-const tag = (k, v) => v ? `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${TAG_STYLE[k]}">${esc(v)}</span>` : "";
-
-function matches(t, s) {
-  if (onlyScrapped && !scrappedIds.has(String(t.id))) return false;
-  if (s.q && !s.q.toLowerCase().split(/\s+/).filter(Boolean).every(w => t._hay.includes(w))) return false;
-  for (const c of CATEGORIES) if (s[c.key] && !same(s[c.key], t[c.key])) return false;
-  if (s.province && t.province !== s.province) return false;
-  if (s.district && t.district !== s.district) return false;
-  return true;
-}
-const SORTS = {
-  "id": (a, b) => String(a.id).localeCompare(String(b.id), "ko", { numeric: true }),
-  "id-desc": (a, b) => String(b.id).localeCompare(String(a.id), "ko", { numeric: true }),
-  "title": (a, b) => String(a.title).localeCompare(String(b.title), "ko"),
-  "title-desc": (a, b) => String(b.title).localeCompare(String(a.title), "ko")
-};
-
-function buildFilters() {
-  FILTER_GROUPS = [...CATEGORIES, { key: "province", label: "지역", options: PROVINCES }];
-  $("#filter-groups").innerHTML = FILTER_GROUPS.map(g => `
-    <label class="block">
-      <span class="block text-xs font-semibold text-sub mb-1">${g.label}</span>
-      <select data-k="${g.key}" class="w-full h-11 rounded-xl border border-line bg-white px-3 text-base">
-        <option value="">전체</option>
-        ${g.options.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join("")}
-      </select>
-    </label>`).join("") + `
-    <label id="district-wrap" class="hidden">
-      <span class="block text-xs font-semibold text-leaf-ink mb-1">↳ 세부 지역</span>
-      <select data-k="district" class="w-full h-11 rounded-xl border border-line bg-white px-3 text-base"></select>
-    </label>`;
-  $("#filter-groups").querySelectorAll("select").forEach(s => s.addEventListener("change", () => {
-    state[s.dataset.k] = s.value;
-    if (s.dataset.k === "province") state.district = "";
-    refresh();
-  }));
-  $("#suggest").innerHTML = `<span class="text-xs text-sub mr-1">추천 검색어</span>` + SUGGEST_WORDS.map(w => `<button type="button" data-w="${esc(w)}" class="min-h-[30px] px-3 rounded-full bg-paper border border-line text-sm text-sub hover:border-leaf hover:text-leaf-ink">${esc(w)}</button>`).join("");
-  $("#suggest").querySelectorAll("[data-w]").forEach(b => b.onclick = () => { state.q = b.dataset.w; refresh(); });
-}
-
-function renderFilters() {
-  $("#filter-groups").querySelectorAll("select:not([data-k=district])").forEach(s => {
-    const g = FILTER_GROUPS.find(x => x.key === s.dataset.k);
-    const hit = g.options.find(o => same(o, state[s.dataset.k]));
-    s.value = hit || "";
-    s.classList.toggle("border-leaf", !!hit);
-    s.classList.toggle("bg-leaf-soft", !!hit);
-  });
-  const dw = $("#district-wrap"), ds = dw.querySelector("select");
-  const dl = state.province ? (DISTRICTS[state.province] || []) : [];
-  if (!dl.includes(state.district)) state.district = "";
-  dw.classList.toggle("hidden", !state.province);
-  if (ds.dataset.for !== state.province) {
-    ds.innerHTML = `<option value="">${esc(state.province)} 전체</option>` + dl.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
-    ds.dataset.for = state.province;
-  }
-  ds.value = state.district;
-  if ($("#q").value.trim() !== state.q) $("#q").value = state.q;
-  $("#q-clear").classList.toggle("hidden", !$("#q").value);
-}
-
-function cardHTML(t) {
-  const saved = scrappedIds.has(String(t.id));
-  const badge = `<span class="shrink-0 px-2 py-0.5 rounded-md bg-leaf text-ink text-xs font-bold">${hl(t.region || "지역 미상")}</span>`;
-  return `
-    <article class="rounded-2xl bg-white border border-line p-5 hover:border-leaf hover:shadow-md transition flex flex-col gap-3">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2">${badge}<span class="text-xs text-sub">No. ${esc(t.id)}</span></div>
-        <button type="button" class="scrap-btn ${saved ? "saved" : ""}" data-scrap-id="${esc(t.id)}">${saved ? "스크랩됨" : "스크랩"}</button>
-      </div>
-      <button type="button" data-id="${esc(t.id)}" class="card text-left flex flex-col gap-2">
-        <h3 class="font-serif font-bold text-lg leading-snug">${hl(t.title)}</h3>
-        <div class="flex flex-wrap gap-1.5">${CATEGORIES.map(c => tag(c.key, t[c.key])).join("")}</div>
-        <p class="clamp2 text-sm text-sub leading-relaxed">${hl(t.summary)}</p>
-      </button>
-    </article>`;
-}
-
-function renderGrid() {
-  const list = TALES.filter(t => matches(t, state)).sort(SORTS[sortBy]);
-  $("#count").textContent = list.length.toLocaleString();
-  $("#count-total").textContent = `(전체 ${TALES.length.toLocaleString()}편 중)`;
-  document.querySelectorAll(".view-btn").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === viewMode));
-  $("#grid").className = "grid mt-4 " + (viewMode === "grid" ? "gap-4 sm:grid-cols-2 lg:grid-cols-3" : "gap-3 grid-cols-1");
-  $("#grid").innerHTML = list.length ? list.map(cardHTML).join("") : `<div class="col-span-full rounded-2xl border border-dashed border-line bg-white p-10 text-center text-sub">조건에 맞는 설화가 없습니다.</div>`;
-  $("#grid").querySelectorAll("[data-scrap-id]").forEach(b => b.onclick = () => toggleScrap(b.dataset.scrapId));
-  $("#grid").querySelectorAll(".card").forEach(c => c.onclick = () => openModal(c.dataset.id, c));
-}
-function refresh() { renderFilters(); renderGrid(); }
-
-function renderStats() {
-  $("#chart-note").textContent = `현재 아카이브에 등록된 ${TALES.length.toLocaleString()}편 기준 분포입니다.`;
-  const shades = ["#7DB33E", "#A9D573", "#C9E6A3", "#E0C46A", "#D3D8C8"];
-  $("#charts").innerHTML = CATEGORIES.map(c => {
-    const rows = c.options.map(o => [o, TALES.filter(t => same(o, t[c.key])).length]);
-    const max = Math.max(1, ...rows.map(r => r[1]));
-    return `<div class="rounded-2xl bg-white border border-line p-5"><h3 class="font-bold">${c.label}</h3><div class="mt-4 space-y-3">${rows.map(([o, n], i) => `<div><div class="flex justify-between text-sm mb-1"><span>${esc(o)}</span><span>${n}편</span></div><div class="h-2.5 rounded-full bg-[#F1F2ED] overflow-hidden"><div class="bar h-full rounded-full" style="width:0;background:${shades[i % shades.length]}" data-w="${n / max * 100}"></div></div></div>`).join("")}</div></div>`;
-  }).join("");
-}
-function animateBars() {
-  document.querySelectorAll(".bar").forEach(b => b.style.width = "0");
-  requestAnimationFrame(() => setTimeout(() => document.querySelectorAll(".bar").forEach(b => b.style.width = b.dataset.w + "%"), 40));
-}
-
-function renderTest() {
-  const root = $("#test-root");
-  if (step === -1) {
-    root.innerHTML = `<div class="rounded-2xl bg-white border border-line p-8 text-center"><p class="text-sm font-semibold text-leaf-ink">설화 속 뱀 입양 상담소</p><h2 class="text-[28px] font-extrabold mt-1">나와 꼭 맞는 반려뱀은 누구일까?</h2><button id="start" class="mt-6 min-h-[50px] px-8 rounded-full bg-leaf text-ink font-bold">입양 상담 시작하기</button></div>`;
-    $("#start").onclick = () => { step = 0; answers = []; renderTest(); };
-    return;
-  }
-  if (step >= QUESTIONS.length) {
-    const score = { U: 0, B: 0, I: 0, D: 0 };
-    answers.forEach((ai, qi) => score[QUESTIONS[qi].a[ai][1]]++);
-    const key = Object.keys(score).sort((a, b) => score[b] - score[a])[0];
-    const T = TYPES[key];
-    root.innerHTML = `<div class="rounded-2xl bg-white border border-line p-8 text-center space-y-4"><p class="text-sm font-semibold" style="color:${T.color}">${T.catch}</p><h2 class="text-3xl font-extrabold">${T.name}</h2><p class="text-sub">${T.desc}</p><div class="flex justify-center gap-2"><button id="go-archive" class="min-h-[46px] px-6 rounded-full font-bold text-white" style="background:${T.color}">이 유형 설화 보러가기</button><button id="retry" class="min-h-[46px] px-6 rounded-full border border-line">다시 하기</button></div></div>`;
-    $("#go-archive").onclick = () => { Object.assign(state, EMPTY, T.filter); refresh(); location.hash = "archive"; show("archive"); };
-    $("#retry").onclick = () => { step = 0; answers = []; renderTest(); };
-    return;
-  }
-  const Q = QUESTIONS[step];
-  root.innerHTML = `<div class="rounded-2xl bg-white border border-line p-6 sm:p-8"><p class="text-sm font-bold text-leaf-ink">Q${step + 1} / ${QUESTIONS.length}</p><h2 class="font-bold text-2xl mt-2">${esc(Q.q)}</h2><div class="mt-5 grid gap-2.5">${Q.a.map(([t], i) => `<button data-i="${i}" class="opt text-left min-h-[52px] px-5 py-3 rounded-xl border-2 border-line hover:border-leaf hover:bg-leaf-soft">${esc(t)}</button>`).join("")}</div></div>`;
-  root.querySelectorAll(".opt").forEach(b => b.onclick = () => { answers[step] = +b.dataset.i; step++; renderTest(); });
-}
-
-const CHINA = CN_SOURCE.map((r, i) => ({
-  id: r[CHINA_FIELD_MAP.id] ?? `CN-${i + 1}`,
-  title: r[CHINA_FIELD_MAP.title] ?? "",
-  source: r[CHINA_FIELD_MAP.source] ?? "",
-  motif_tags: Array.isArray(r.motif_tags) ? r.motif_tags : String(r.motif_tags || "").split(/[,·/|]/).map(s => s.trim()).filter(Boolean),
-  summary: r[CHINA_FIELD_MAP.summary] ?? "",
-  content: r[CHINA_FIELD_MAP.content] ?? ""
-}));
-const cstate = { q: "", motif: "" };
-function renderChina() {
-  const motifs = [...new Set(CHINA.flatMap(c => c.motif_tags))];
-  $("#c-motifs").innerHTML = ["", ...motifs].map(m => `<button data-m="${esc(m)}" class="min-h-[34px] px-3 rounded-full text-sm border ${cstate.motif === m ? "bg-[#A23E2A] text-white border-transparent" : "bg-white border-line"}">${m ? esc(m) : "전체"}</button>`).join("");
-  $("#c-motifs").querySelectorAll("[data-m]").forEach(b => b.onclick = () => { cstate.motif = b.dataset.m; renderChina(); });
-  const list = CHINA.filter(c => (!cstate.motif || c.motif_tags.includes(cstate.motif)) && (!cstate.q || [c.title, c.source, c.summary, c.content].join(" ").toLowerCase().includes(cstate.q.toLowerCase())));
-  $("#c-count").textContent = list.length;
-  $("#c-grid").innerHTML = list.length ? list.map(c => `<button data-cn="${esc(c.id)}" class="text-left rounded-2xl bg-white border border-line p-5 hover:border-[#A23E2A] flex flex-col gap-2"><span class="text-xs font-bold text-[#A23E2A]">${esc(c.source)}</span><h3 class="font-serif font-bold text-lg">${esc(c.title)}</h3><p class="clamp2 text-sm text-sub">${esc(c.summary)}</p></button>`).join("") : `<div class="col-span-full rounded-2xl border border-dashed border-line bg-white p-8 text-center text-sub">등록된 중국 참고 설화가 없습니다.</div>`;
-  $("#c-grid").querySelectorAll("[data-cn]").forEach(b => b.onclick = () => {
-    const c = CHINA.find(x => String(x.id) === String(b.dataset.cn)); if (!c) return;
-    currentModalTaleId = null; $("#m-scrap").classList.add("hidden"); $("#m-meta").textContent = c.source; $("#m-title").textContent = c.title; $("#m-tags").innerHTML = "";
-    $("#m-body").innerHTML = `<div class="p-6 space-y-5"><p class="rounded-xl bg-[#FFF3EE] p-4 text-[15px]">${esc(c.summary)}</p><div class="font-serif text-[16px] leading-[2] whitespace-pre-line">${esc(c.content)}</div></div>`;
-    $("#modal").classList.remove("hidden"); document.body.style.overflow = "hidden";
-  });
-}
-
-function openModal(id, from) {
-  const t = TALES.find(x => String(x.id) === String(id)); if (!t) return;
-  lastFocus = from || null; currentModalTaleId = t.id;
-  $("#m-scrap").classList.remove("hidden"); syncModalScrap(t.id);
-  $("#m-meta").innerHTML = `<span class="font-bold text-leaf-ink">설화 번호 ${esc(t.id)}</span> · ${hl(t.region || "지역 미상")}`;
-  $("#m-title").textContent = t.title;
-  $("#m-tags").innerHTML = CATEGORIES.map(c => tag(c.key, t[c.key])).join("");
-  $("#m-body").innerHTML = `<div class="p-5 sm:p-7 space-y-6">
-    ${t.summary ? `<div class="rounded-xl bg-leaf-soft p-4"><p class="text-sm font-bold text-leaf-deep mb-1">요약</p><p class="text-[15px] leading-relaxed">${hl(t.summary)}</p></div>` : ""}
-    <div><p class="text-sm font-bold text-sub mb-3">설화 원문 (각주 번호를 누르면 팝업이 열립니다)</p><div class="font-serif text-[16px] sm:text-[17px] leading-[2] whitespace-pre-line">${formatStoryBody(t)}</div></div>
-  </div>`;
-  $("#modal").classList.remove("hidden"); document.body.style.overflow = "hidden";
-}
-
-function closeModal() {
-  $("#modal").classList.add("hidden"); $("#fn-popup").classList.add("hidden");
-  document.body.style.overflow = ""; lastFocus && lastFocus.focus();
-}
-
-$("#m-scrap").addEventListener("click", () => currentModalTaleId && toggleScrap(currentModalTaleId));
-$("#fn-close").addEventListener("click", () => $("#fn-popup").classList.add("hidden"));
-$("#m-body").addEventListener("click", e => {
-  const btn = e.target.closest(".fn-btn"); if (!btn) return;
-  const tale = TALES.find(t => String(t.id) === String(btn.dataset.taleId));
-  const note = (tale?.footnotes || []).find(n => String(n.num) === String(btn.dataset.fnNum));
-  $("#fn-title").textContent = `각주 (${btn.dataset.fnNum})`;
-  $("#fn-body").textContent = note ? note.text : "각주 내용을 찾지 못했습니다.";
-  $("#fn-popup").classList.remove("hidden");
-});
-document.querySelectorAll("[data-close]").forEach(e => e.addEventListener("click", closeModal));
-document.addEventListener("keydown", e => {
-  if (e.key === "Escape") {
-    if (!$("#fn-popup").classList.contains("hidden")) $("#fn-popup").classList.add("hidden");
-    else if (!$("#modal").classList.contains("hidden")) closeModal();
-  }
-});
-$("#q").addEventListener("input", e => { state.q = e.target.value.trim(); renderFilters(); renderGrid(); });
-$("#q-clear").addEventListener("click", () => { state.q = ""; $("#q").value = ""; refresh(); });
-$("#scrap-filter").addEventListener("click", () => { onlyScrapped = !onlyScrapped; saveScraps(); renderGrid(); });
-$("#scrap-export").addEventListener("click", () => {
-  const picked = TALES.filter(t => scrappedIds.has(String(t.id)));
-  const blob = new Blob([JSON.stringify(picked, null, 2)], { type: "application/json" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "scrapped_tales.json"; a.click();
-});
-$("#reset").addEventListener("click", () => { Object.assign(state, EMPTY); onlyScrapped = false; saveScraps(); refresh(); });
-$("#sort").addEventListener("change", e => { sortBy = e.target.value; renderGrid(); });
-document.querySelectorAll(".view-btn").forEach(b => b.addEventListener("click", () => { viewMode = b.dataset.view; renderGrid(); }));
-$("#c-q").addEventListener("input", e => { cstate.q = e.target.value.trim(); renderChina(); });
-
-const hdr = document.querySelector("header");
-new ResizeObserver(() => document.documentElement.style.setProperty("--hh", hdr.offsetHeight + "px")).observe(hdr);
-
-async function init() {
-  let rawTales = [];
-  try {
-    const res = await fetch("./data/tales_ready.json");
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    rawTales = await res.json();
-  } catch (err) {
-    if (typeof TALES_DATA !== "undefined" && Array.isArray(TALES_DATA)) {
-      rawTales = TALES_DATA;
-    } else {
-      $("#data-warn").textContent = `data/tales_ready.json 로드 실패 (${err.message})`;
-      $("#data-warn").classList.remove("hidden");
-    }
-  }
-  TALES = normalizeTales(rawTales);
-  const provOrder = ["서울특별시", "경기도", "강원도", "충청도", "충청북도", "충청남도", "전라도", "전라북도", "전라남도", "경상도", "경상북도", "경상남도", "제주도"];
-  PROVINCES = [...new Set(TALES.map(t => t.province).filter(Boolean))].sort((a, b) => (provOrder.indexOf(a) < 0 ? 999 : provOrder.indexOf(a)) - (provOrder.indexOf(b) < 0 ? 999 : provOrder.indexOf(b)) || a.localeCompare(b, "ko"));
-  DISTRICTS = {};
-  TALES.forEach(t => { if (t.province && t.district) (DISTRICTS[t.province] ||= new Set()).add(t.district); });
-  for (const p in DISTRICTS) DISTRICTS[p] = [...DISTRICTS[p]].sort((a, b) => a.localeCompare(b, "ko"));
-  saveScraps(); buildFilters(); refresh(); renderStats(); renderTest(); renderChina(); show(location.hash.slice(1));
-}
-init();
-</script>
-</body>
-</html>
+  { q: "반려뱀에게 딱 하나 바란다면?", a: [["우리 집을 지켜 주기", "U"], ["내 마음을 알아주는 단짝", "B"], ["함께 쑥
