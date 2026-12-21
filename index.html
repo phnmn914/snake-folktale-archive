@@ -101,4 +101,493 @@ if (window.tailwind) tailwind.config = {
       <div id="filter-groups" class="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3"></div>
       <div class="flex flex-wrap items-center gap-x-3 gap-y-2 pt-3 border-t border-line">
         <p class="text-[15px] grow" aria-live="polite">총 <b id="count" class="text-leaf-ink text-xl">0</b>편의 설화가 검색되었습니다 <span id="count-total" class="text-sm text-sub"></span></p>
-        <button id="scrap-filter" type="button
+        <button id="scrap-filter" type="button" class="min-h-[40px] px-4 rounded-full border border-line bg-white text-sm font-semibold text-sub hover:border-leaf hover:text-leaf-ink">스크랩만 보기 (0)</button>
+        <button id="scrap-export" type="button" class="min-h-[40px] px-4 rounded-full border border-line bg-white text-sm text-sub hover:border-leaf hover:text-leaf-ink">스크랩 JSON</button>
+        <button id="reset" type="button" class="min-h-[40px] px-4 rounded-full border border-line text-sm text-sub hover:border-leaf hover:text-leaf-ink">필터 초기화</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-center justify-between gap-3 mt-6">
+    <label class="flex items-center gap-2 text-sm text-sub">정렬
+      <select id="sort" class="h-10 rounded-lg border border-line bg-white px-3 text-[15px] text-ink focus:outline-none focus:border-leaf">
+        <option value="id">설화 번호순</option>
+        <option value="id-desc">설화 번호 역순</option>
+        <option value="title">제목 가나다순</option>
+        <option value="title-desc">제목 역순</option>
+      </select>
+    </label>
+    <div class="inline-flex rounded-lg border border-line bg-white p-1" role="group" aria-label="보기 방식">
+      <button type="button" data-view="grid" class="view-btn h-9 px-3 rounded-md text-sm" aria-pressed="true">카드</button>
+      <button type="button" data-view="list" class="view-btn h-9 px-3 rounded-md text-sm" aria-pressed="false">리스트</button>
+    </div>
+  </div>
+
+  <div id="grid" class="grid gap-4 mt-4"></div>
+</section>
+
+<section id="view-test" class="view hidden fade-in"><div class="max-w-2xl mx-auto mt-8"><div id="test-root"></div></div></section>
+
+<section id="view-stats" class="view hidden fade-in">
+  <div class="mt-8">
+    <p class="text-sm font-semibold text-leaf-ink">참고 자료</p>
+    <h2 class="text-2xl sm:text-[28px] font-extrabold tracking-tight mt-1">분류 범주별 분포</h2>
+    <p class="text-sub text-[15px] mt-1" id="chart-note"></p>
+  </div>
+  <div id="charts" class="grid md:grid-cols-3 gap-4 mt-5"></div>
+</section>
+
+<section id="view-china" class="view hidden fade-in">
+  <div class="mt-8">
+    <p class="text-sm font-semibold" style="color:#A23E2A">참고 자료</p>
+    <h2 class="text-2xl sm:text-[28px] font-extrabold tracking-tight mt-1">중국 참고 설화 모아보기</h2>
+    <p class="text-sub text-[15px] mt-1">한국 설화와 비교하기 위한 중국 문헌·구비 뱀 설화입니다.</p>
+  </div>
+  <div class="mt-5 rounded-2xl bg-white border border-line p-4 sm:p-5 space-y-3">
+    <input id="c-q" type="search" autocomplete="off" placeholder="제목 · 출전 · 요약 · 원문 검색" class="w-full h-12 px-4 rounded-xl border border-line bg-paper text-base">
+    <div class="flex flex-wrap items-center gap-1.5"><span class="text-xs text-sub mr-1">모티프</span><div id="c-motifs" class="contents"></div></div>
+    <p class="text-[15px] pt-2 border-t border-line">총 <b id="c-count" class="text-xl" style="color:#A23E2A">0</b>편</p>
+  </div>
+  <div id="c-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-5"></div>
+</section>
+</main>
+
+<footer class="border-t border-line bg-white">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 text-sm text-sub flex flex-wrap justify-between gap-2">
+    <span>한국 구비문학 속 뱀 설화 디지털 아카이브</span>
+    <span>자료 출처: 한국구비문학대계 · 수동 검토본</span>
+  </div>
+</footer>
+
+<div id="modal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="m-title">
+  <div class="absolute inset-0 bg-ink/40" data-close></div>
+  <div id="m-panel" class="relative mx-auto my-3 sm:my-8 w-[calc(100%-20px)] max-w-3xl max-h-[calc(100vh-24px)] sm:max-h-[calc(100vh-64px)] flex flex-col rounded-2xl bg-white shadow-2xl overflow-hidden">
+    <div class="flex items-start justify-between gap-3 p-5 sm:p-6 border-b border-line">
+      <div>
+        <p id="m-meta" class="text-sm text-sub"></p>
+        <h3 id="m-title" class="font-serif font-bold text-[22px] sm:text-[28px] leading-tight mt-1.5"></h3>
+        <div id="m-tags" class="flex flex-wrap items-center gap-x-2 gap-y-2 mt-3"></div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="m-scrap" type="button" class="scrap-btn hidden">스크랩</button>
+        <button id="m-x" type="button" data-close class="w-11 h-11 rounded-full hover:bg-paper grid place-items-center" aria-label="닫기">✕</button>
+      </div>
+    </div>
+    <div class="overflow-y-auto" id="m-body"></div>
+    <div class="flex justify-end p-4 border-t border-line">
+      <button type="button" data-close class="min-h-[44px] px-6 rounded-full bg-leaf text-ink font-bold text-sm hover:brightness-105">닫기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const SCRAP_KEY = "snake_archive_scrap_v1";
+  const KEYWORDS = ["구렁이", "구렝이", "구링이", "뱀", "이무기", "용", "지네", "두꺼비", "호랭이", "호랑이"];
+  const CATEGORIES = [
+    { key: "form", label: "등장 형태", options: ["실제 동물", "인간 둔갑", "의인화"] },
+    { key: "relation", label: "인간과의 관계", options: ["협력", "대립", "보은", "공존"] },
+    { key: "nature", label: "서사의 성격", options: ["유래담", "교훈담", "풍자, 비판"] }
+  ];
+  const SUGGEST_WORDS = ["업구렁이", "이무기", "승천", "은혜", "둔갑"];
+  const TYPES = {
+    U: { name: "업구렁이", catch: "집안에 복을 부르는 터줏대감", color: "#4A7A1C", desc: "곳간 구석이나 대들보 위처럼 아늑한 자리를 좋아하는 느긋한 반려뱀이에요.", filter: { relation: "공존" } },
+    B: { name: "보은 구렁이", catch: "받은 사랑은 꼭 갚는 의리파", color: "#A86A12", desc: "처음 만난 날과 작은 친절을 오래 기억하는 다정한 반려뱀이에요.", filter: { relation: "보은" } },
+    I: { name: "이무기", catch: "용을 꿈꾸는 대기만성형", color: "#2F74A8", desc: "오랜 수행 끝에 하늘을 꿈꾸는 반려뱀이에요.", filter: { q: "이무기" } },
+    D: { name: "독사", catch: "선을 지키는 까칠한 경비대장", color: "#B54A43", desc: "규칙과 경계선을 확실히 지키는 반려뱀이에요.", filter: { relation: "대립" } }
+  };
+  const QUESTIONS = [
+    { q: "반려뱀을 데려온 첫날, 어디에 집을 꾸며 줄까요?", a: [["집 안 가장 아늑한 구석 자리", "U"], ["내 침대 옆", "B"], ["탁 트인 높은 창가", "I"], ["잠금장치 달린 공간", "D"]] },
+    { q: "반려뱀 이름을 짓는다면?", a: [["복덩이", "U"], ["단짝", "B"], ["용이", "I"], ["흑요", "D"]] },
+    { q: "주말에 반려뱀과 보내는 시간은?", a: [["집에서 같이 뒹굴뒹굴", "U"], ["동네 산책", "B"], ["산 넘고 물 건너 모험", "I"], ["각자 조용히 시간 보내기", "D"]] },
+    { q: "반려뱀에게 딱 하나 바란다면?", a: [["우리 집을 지켜 주기", "U"], ["내 마음을 알아주는 단짝", "B"], ["함께 쑥쑥 성장하기", "I"], ["낯선 사람 경계하기", "D"]] },
+    { q: "밤새 집 안을 헤집어 놓았어요!", a: [["복 들어올 자리 만드는 중", "U"], ["이유를 천천히 살펴본다", "B"], ["더 넓은 집을 알아본다", "I"], ["규칙을 다시 정한다", "D"]] },
+    { q: "친구가 '뱀을 왜 키워?'라고 묻는다면?", a: [["우리 집 복덩이거든", "U"], ["의리 있는 애가 없어", "B"], ["언젠가 용이 될 애야", "I"], ["매력이 있거든", "D"]] }
+  ];
+
+  const $ = s => document.querySelector(s);
+  const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const norm = v => String(v ?? "").replace(/[\s,·・/]/g, "");
+  const same = (a, b) => norm(a) === norm(b);
+  const pick = (obj, keys) => {
+    for (const k of keys) {
+      const val = obj && obj[k];
+      if (Array.isArray(val) && val.length) return val.join(", ");
+      if (val !== undefined && val !== null && String(val).trim() !== "") return String(val).trim();
+    }
+    return "";
+  };
+  const cleanProv = p => String(p || "").replace(/^\d+/, "").trim();
+
+  let TALES = [], CHINA = [], PROVINCES = [], DISTRICTS = {}, FILTER_GROUPS = [];
+  let scrappedIds = new Set();
+  try { scrappedIds = new Set(JSON.parse(localStorage.getItem(SCRAP_KEY) || "[]")); } catch (_) {}
+  let onlyScrapped = false;
+  const EMPTY = { q: "", form: "", relation: "", nature: "", province: "", district: "" };
+  const state = Object.assign({}, EMPTY);
+  let sortBy = "id", viewMode = "grid", step = -1, answers = [], currentModalTaleId = null;
+  const cstate = { q: "", motif: "" };
+
+  function showWarn(msg) {
+    const el = $("#data-warn");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove("hidden");
+  }
+
+  function normalizeTales(rawList) {
+    const arr = Array.isArray(rawList) ? rawList : (rawList && Array.isArray(rawList.tales) ? rawList.tales : []);
+    return arr.map((r, i) => {
+      const rec = r && typeof r === "object" ? r : {};
+      const id = pick(rec, ["ID", "id", "seq_no", "번호", "설화번호"]) || String(i + 1);
+      const taleNo = pick(rec, ["설화번호", "seq_no"]);
+      const title = pick(rec, ["title", "제목", "설화명", "tale_title", "명칭"]) || (taleNo ? taleNo : "설화 #" + id);
+      let prov = cleanProv(pick(rec, ["폴더_지역명", "광역_지역", "province", "시도", "도"]));
+      let dist = pick(rec, ["세부_지역", "district", "시군구", "읍면동"]);
+      if (!prov) {
+        const reg = pick(rec, ["region", "지역", "채록지"]);
+        if (reg) { const parts = reg.split(/\s+/); prov = cleanProv(parts[0] || ""); if (!dist) dist = parts.slice(1).join(" "); }
+      }
+      const form = pick(rec, ["form", "등장_형태", "등장형태", "분류_등장형태"]);
+      const relation = pick(rec, ["relation", "인간과의_관계", "관계", "분류_관계"]);
+      const nature = pick(rec, ["nature", "서사의_성격", "성격", "분류_성격"]);
+      const action = pick(rec, ["action", "행동_유형", "행동"]);
+      const collector = pick(rec, ["조사자", "collector", "채록자"]);
+      const narrator = pick(rec, ["구연자", "narrator", "제보자"]);
+      const summary = pick(rec, ["summary", "요약", "분석_요약", "줄거리"]);
+      const rawBody = pick(rec, ["body_for_web", "원문_정리본", "text", "원문", "본문"]);
+      const notes = Array.isArray(rec.footnotes) ? rec.footnotes : (Array.isArray(rec.각주) ? rec.각주 : []);
+      const region = [prov, dist].filter(Boolean).join(" · ");
+      const _hay = [id, taleNo, title, rawBody, summary, prov, dist, collector, narrator, form, relation, nature].join(" ").toLowerCase();
+      return { id, taleNo, title, province: prov, district: dist, region, form, relation, nature, action, collector, narrator, summary, body_for_web: rawBody, footnotes: notes, _hay };
+    });
+  }
+
+  function saveScraps() {
+    try { localStorage.setItem(SCRAP_KEY, JSON.stringify([...scrappedIds])); } catch (_) {}
+    $("#scrap-filter").textContent = "스크랩만 보기 (" + scrappedIds.size + ")";
+    $("#scrap-filter").classList.toggle("bg-leaf-soft", onlyScrapped);
+    $("#scrap-filter").classList.toggle("border-leaf", onlyScrapped);
+  }
+  function toggleScrap(id) {
+    const key = String(id);
+    if (scrappedIds.has(key)) scrappedIds.delete(key); else scrappedIds.add(key);
+    saveScraps(); renderGrid(); syncModalScrap(key);
+  }
+  function syncModalScrap(id) {
+    const btn = $("#m-scrap");
+    if (!currentModalTaleId || String(currentModalTaleId) !== String(id)) return;
+    const saved = scrappedIds.has(String(id));
+    btn.textContent = saved ? "스크랩됨" : "스크랩";
+    btn.classList.toggle("saved", saved);
+  }
+
+  function formatStoryBody(tale) {
+    const raw = tale.body_for_web || "";
+    if (!raw) return "<span class='text-sub'>원문이 등록되지 않았습니다.</span>";
+    const noteMap = new Map((tale.footnotes || []).map(n => [String(n && (n.num ?? n.번호)), n && (n.text ?? n.내용)]));
+    const tokens = [];
+    let html = esc(raw).replace(/\[\[fn:(\d+)\]\]/g, (_, num) => {
+      const idx = tokens.length;
+      tokens.push({ num, text: noteMap.get(String(num)) || "각주 내용이 없습니다." });
+      return "@@FN_" + idx + "@@";
+    });
+    const kwRe = new RegExp("(" + KEYWORDS.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "g");
+    html = html.replace(kwRe, '<strong class="kw">$1</strong>');
+    const words = state.q.split(/\s+/).filter(Boolean).map(w => esc(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    if (words.length) {
+      const qRe = new RegExp("(" + words.join("|") + ")", "gi");
+      html = html.replace(/(<[^>]*>)|([^<]+)/g, (m, tg, txt) => tg || txt.replace(qRe, "<mark>$1</mark>"));
+    }
+    return html.replace(/@@FN_(\d+)@@/g, (_, idx) => {
+      const item = tokens[Number(idx)];
+      return '<span class="fn-anchor"><button type="button" class="fn-btn" aria-expanded="false" data-tale-id="' + esc(tale.id) + '" data-fn-num="' + esc(item.num) + '">(' + esc(item.num) + ')</button></span>';
+    });
+  }
+
+  function hl(s) {
+    const e = esc(s);
+    const words = state.q.split(/\s+/).filter(Boolean).map(w => esc(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    if (!words.length) return e;
+    return e.replace(new RegExp("(" + words.join("|") + ")", "gi"), "<mark>$1</mark>");
+  }
+
+  const TAG_STYLE = { form: "bg-leaf-soft text-leaf-deep", relation: "bg-[#FDF3DC] text-[#8A5A0E]", nature: "bg-[#F1F2ED] text-sub", action: "bg-[#E6F1FA] text-[#2F5F86]" };
+  const tag = (k, v) => v ? '<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ' + TAG_STYLE[k] + '">' + esc(v) + '</span>' : "";
+
+  function matches(t, s) {
+    if (onlyScrapped && !scrappedIds.has(String(t.id))) return false;
+    if (s.q && !s.q.toLowerCase().split(/\s+/).filter(Boolean).every(w => t._hay.includes(w))) return false;
+    for (const c of CATEGORIES) if (s[c.key] && !same(s[c.key], t[c.key])) return false;
+    if (s.province && t.province !== s.province) return false;
+    if (s.district && t.district !== s.district) return false;
+    return true;
+  }
+
+  const SORTS = {
+    "id": (a, b) => String(a.id).localeCompare(String(b.id), "ko", { numeric: true }),
+    "id-desc": (a, b) => String(b.id).localeCompare(String(a.id), "ko", { numeric: true }),
+    "title": (a, b) => String(a.title).localeCompare(String(b.title), "ko"),
+    "title-desc": (a, b) => String(b.title).localeCompare(String(a.title), "ko")
+  };
+
+  function buildFilters() {
+    FILTER_GROUPS = [...CATEGORIES, { key: "province", label: "지역", options: PROVINCES }];
+    $("#filter-groups").innerHTML = FILTER_GROUPS.map(g =>
+      '<label class="block"><span class="block text-xs font-semibold text-sub mb-1">' + g.label + '</span>' +
+      '<select data-k="' + g.key + '" class="w-full h-11 rounded-xl border border-line bg-white px-3 text-base"><option value="">전체</option>' +
+      g.options.map(o => '<option value="' + esc(o) + '">' + esc(o) + '</option>').join("") + '</select></label>'
+    ).join("") +
+      '<label id="district-wrap" class="hidden"><span class="block text-xs font-semibold text-leaf-ink mb-1">↳ 세부 지역</span><select data-k="district" class="w-full h-11 rounded-xl border border-line bg-white px-3 text-base"></select></label>';
+    $("#filter-groups").querySelectorAll("select").forEach(s => s.addEventListener("change", () => {
+      state[s.dataset.k] = s.value;
+      if (s.dataset.k === "province") state.district = "";
+      refresh();
+    }));
+    $("#suggest").innerHTML = '<span class="text-xs text-sub mr-1">추천 검색어</span>' + SUGGEST_WORDS.map(w =>
+      '<button type="button" data-w="' + esc(w) + '" class="min-h-[30px] px-3 rounded-full bg-paper border border-line text-sm text-sub hover:border-leaf hover:text-leaf-ink">' + esc(w) + '</button>'
+    ).join("");
+    $("#suggest").querySelectorAll("[data-w]").forEach(b => b.onclick = () => { state.q = b.dataset.w; refresh(); });
+  }
+
+  function renderFilters() {
+    $("#filter-groups").querySelectorAll("select:not([data-k=district])").forEach(s => {
+      const g = FILTER_GROUPS.find(x => x.key === s.dataset.k);
+      const hit = g && g.options.find(o => same(o, state[s.dataset.k]));
+      s.value = hit || "";
+    });
+    const dw = $("#district-wrap"), ds = dw.querySelector("select");
+    const dl = state.province ? (DISTRICTS[state.province] || []) : [];
+    if (!dl.includes(state.district)) state.district = "";
+    dw.classList.toggle("hidden", !state.province);
+    if (ds.dataset.for !== state.province) {
+      ds.innerHTML = '<option value="">' + esc(state.province) + ' 전체</option>' + dl.map(d => '<option value="' + esc(d) + '">' + esc(d) + '</option>').join("");
+      ds.dataset.for = state.province;
+    }
+    ds.value = state.district;
+    if ($("#q").value.trim() !== state.q) $("#q").value = state.q;
+    $("#q-clear").classList.toggle("hidden", !$("#q").value);
+  }
+
+  function cardHTML(t) {
+    const saved = scrappedIds.has(String(t.id));
+    const badge = '<span class="shrink-0 px-2 py-0.5 rounded-md bg-leaf text-ink text-xs font-bold">' + hl(t.region || "지역 미상") + '</span>';
+    const metaParts = [t.collector ? "조사자 " + t.collector : "", t.narrator ? "구연자 " + t.narrator : ""].filter(Boolean);
+    return (
+      '<article class="rounded-2xl bg-white border border-line p-5 hover:border-leaf hover:shadow-md transition flex flex-col gap-3">' +
+        '<div class="flex items-center justify-between gap-2">' +
+          '<div class="flex items-center gap-2">' + badge + '<span class="text-xs text-sub">' + esc(t.id) + '</span></div>' +
+          '<button type="button" class="scrap-btn ' + (saved ? "saved" : "") + '" data-scrap-id="' + esc(t.id) + '">' + (saved ? "스크랩됨" : "스크랩") + '</button>' +
+        '</div>' +
+        '<button type="button" data-id="' + esc(t.id) + '" class="card text-left flex flex-col gap-2">' +
+          '<h3 class="font-serif font-bold text-lg leading-snug">' + hl(t.title) + '</h3>' +
+          '<div class="flex flex-wrap gap-1.5">' + CATEGORIES.map(c => tag(c.key, t[c.key])).join("") + tag("action", t.action) + '</div>' +
+          (metaParts.length ? '<p class="text-xs text-sub">' + esc(metaParts.join(" · ")) + '</p>' : "") +
+          (t.summary ? '<p class="clamp2 text-sm text-sub leading-relaxed">' + hl(t.summary) + '</p>' : "") +
+        '</button>' +
+      '</article>'
+    );
+  }
+
+  function renderGrid() {
+    const list = TALES.filter(t => matches(t, state)).sort(SORTS[sortBy]);
+    $("#count").textContent = list.length.toLocaleString();
+    $("#count-total").textContent = "(전체 " + TALES.length.toLocaleString() + "편 중)";
+    document.querySelectorAll(".view-btn").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.view === viewMode)));
+    $("#grid").className = "grid mt-4 " + (viewMode === "grid" ? "gap-4 sm:grid-cols-2 lg:grid-cols-3" : "gap-3 grid-cols-1");
+    $("#grid").innerHTML = list.length ? list.map(cardHTML).join("") : '<div class="col-span-full rounded-2xl border border-dashed border-line bg-white p-10 text-center text-sub">조건에 맞는 설화가 없습니다.</div>';
+    $("#grid").querySelectorAll("[data-scrap-id]").forEach(b => b.onclick = () => toggleScrap(b.dataset.scrapId));
+    $("#grid").querySelectorAll(".card").forEach(c => c.onclick = () => openModal(c.dataset.id));
+  }
+  function refresh() { renderFilters(); renderGrid(); }
+
+  function renderStats() {
+    $("#chart-note").textContent = "현재 아카이브에 등록된 " + TALES.length.toLocaleString() + "편 기준 분포입니다.";
+    const shades = ["#7DB33E", "#A9D573", "#C9E6A3", "#E0C46A", "#D3D8C8"];
+    $("#charts").innerHTML = CATEGORIES.map(c => {
+      const rows = c.options.map(o => [o, TALES.filter(t => same(o, t[c.key])).length]);
+      const max = Math.max(1, ...rows.map(r => r[1]));
+      return '<div class="rounded-2xl bg-white border border-line p-5"><h3 class="font-bold">' + c.label + '</h3><div class="mt-4 space-y-3">' +
+        rows.map((r, i) => '<div><div class="flex justify-between text-sm mb-1"><span>' + esc(r[0]) + '</span><span>' + r[1] + '편</span></div><div class="h-2.5 rounded-full bg-[#F1F2ED] overflow-hidden"><div class="bar h-full rounded-full" style="width:0;background:' + shades[i % shades.length] + '" data-w="' + (r[1] / max * 100) + '"></div></div></div>').join("") +
+        '</div></div>';
+    }).join("");
+  }
+  function animateBars() {
+    document.querySelectorAll(".bar").forEach(b => b.style.width = "0");
+    requestAnimationFrame(() => setTimeout(() => document.querySelectorAll(".bar").forEach(b => b.style.width = b.dataset.w + "%"), 40));
+  }
+
+  function renderTest() {
+    const root = $("#test-root");
+    if (step === -1) {
+      root.innerHTML = '<div class="rounded-2xl bg-white border border-line p-8 text-center"><p class="text-sm font-semibold text-leaf-ink">설화 속 뱀 입양 상담소</p><h2 class="text-[28px] font-extrabold mt-1">나와 꼭 맞는 반려뱀은 누구일까?</h2><button type="button" id="start" class="mt-6 min-h-[50px] px-8 rounded-full bg-leaf text-ink font-bold">입양 상담 시작하기</button></div>';
+      $("#start").onclick = () => { step = 0; answers = []; renderTest(); };
+      return;
+    }
+    if (step >= QUESTIONS.length) {
+      const score = { U: 0, B: 0, I: 0, D: 0 };
+      answers.forEach((ai, qi) => score[QUESTIONS[qi].a[ai][1]]++);
+      const key = Object.keys(score).sort((a, b) => score[b] - score[a])[0];
+      const T = TYPES[key];
+      root.innerHTML = '<div class="rounded-2xl bg-white border border-line p-8 text-center space-y-4"><p class="text-sm font-semibold" style="color:' + T.color + '">' + T.catch + '</p><h2 class="text-3xl font-extrabold">' + T.name + '</h2><p class="text-sub">' + T.desc + '</p><div class="flex justify-center gap-2"><button type="button" id="go-archive" class="min-h-[46px] px-6 rounded-full font-bold text-white" style="background:' + T.color + '">이 유형 설화 보러가기</button><button type="button" id="retry" class="min-h-[46px] px-6 rounded-full border border-line">다시 하기</button></div></div>';
+      $("#go-archive").onclick = () => { Object.assign(state, EMPTY, T.filter); refresh(); location.hash = "archive"; showView("archive"); };
+      $("#retry").onclick = () => { step = 0; answers = []; renderTest(); };
+      return;
+    }
+    const Q = QUESTIONS[step];
+    root.innerHTML = '<div class="rounded-2xl bg-white border border-line p-6 sm:p-8"><p class="text-sm font-bold text-leaf-ink">Q' + (step + 1) + ' / ' + QUESTIONS.length + '</p><h2 class="font-bold text-2xl mt-2">' + esc(Q.q) + '</h2><div class="mt-5 grid gap-2.5">' +
+      Q.a.map((a, i) => '<button type="button" data-i="' + i + '" class="opt text-left min-h-[52px] px-5 py-3 rounded-xl border-2 border-line hover:border-leaf hover:bg-leaf-soft">' + esc(a[0]) + '</button>').join("") + '</div></div>';
+    root.querySelectorAll(".opt").forEach(b => b.onclick = () => { answers[step] = Number(b.dataset.i); step++; renderTest(); });
+  }
+
+  function renderChina() {
+    const motifs = [...new Set(CHINA.flatMap(c => c.motif_tags))];
+    $("#c-motifs").innerHTML = ["", ...motifs].map(m => '<button type="button" data-m="' + esc(m) + '" class="min-h-[34px] px-3 rounded-full text-sm border ' + (cstate.motif === m ? "bg-[#A23E2A] text-white border-transparent" : "bg-white border-line") + '">' + (m ? esc(m) : "전체") + '</button>').join("");
+    $("#c-motifs").querySelectorAll("[data-m]").forEach(b => b.onclick = () => { cstate.motif = b.dataset.m; renderChina(); });
+    const list = CHINA.filter(c => (!cstate.motif || c.motif_tags.includes(cstate.motif)) && (!cstate.q || [c.title, c.source, c.summary, c.content].join(" ").toLowerCase().includes(cstate.q.toLowerCase())));
+    $("#c-count").textContent = String(list.length);
+    $("#c-grid").innerHTML = list.length ? list.map(c => '<button type="button" data-cn="' + esc(c.id) + '" class="text-left rounded-2xl bg-white border border-line p-5 hover:border-[#A23E2A] flex flex-col gap-2"><span class="text-xs font-bold text-[#A23E2A]">' + esc(c.source) + '</span><h3 class="font-serif font-bold text-lg">' + esc(c.title) + '</h3><p class="clamp2 text-sm text-sub">' + esc(c.summary) + '</p></button>').join("") : '<div class="col-span-full rounded-2xl border border-dashed border-line bg-white p-8 text-center text-sub">등록된 중국 참고 설화가 없습니다.</div>';
+    $("#c-grid").querySelectorAll("[data-cn]").forEach(b => b.onclick = () => {
+      const c = CHINA.find(x => String(x.id) === String(b.dataset.cn)); if (!c) return;
+      currentModalTaleId = null; $("#m-scrap").classList.add("hidden"); $("#m-meta").textContent = c.source; $("#m-title").textContent = c.title; $("#m-tags").innerHTML = "";
+      $("#m-body").innerHTML = '<div class="p-6 space-y-5"><p class="rounded-xl bg-[#FFF3EE] p-4 text-[15px]">' + esc(c.summary) + '</p><div class="font-serif text-[16px] leading-[2] whitespace-pre-line">' + esc(c.content) + '</div></div>';
+      $("#modal").classList.remove("hidden"); document.body.style.overflow = "hidden";
+    });
+  }
+
+  function closeInlinePopover() {
+    document.querySelectorAll(".fn-inline-popover").forEach(el => el.remove());
+    document.querySelectorAll(".fn-btn[aria-expanded='true']").forEach(b => b.setAttribute("aria-expanded", "false"));
+  }
+
+  function openModal(id) {
+    const t = TALES.find(x => String(x.id) === String(id)); if (!t) return;
+    closeInlinePopover();
+    currentModalTaleId = t.id;
+    $("#m-scrap").classList.remove("hidden"); syncModalScrap(t.id);
+    const meta = [t.region || "지역 미상", t.collector ? "조사자: " + t.collector : "", t.narrator ? "구연자: " + t.narrator : ""].filter(Boolean).join(" · ");
+    $("#m-meta").innerHTML = '<span class="font-bold text-leaf-ink">' + esc(t.id) + '</span> · ' + hl(meta);
+    $("#m-title").textContent = t.title;
+    $("#m-tags").innerHTML = CATEGORIES.map(c => tag(c.key, t[c.key])).join("") + tag("action", t.action);
+    $("#m-body").innerHTML = '<div class="p-5 sm:p-7 space-y-6">' +
+      (t.summary ? '<div class="rounded-xl bg-leaf-soft p-4"><p class="text-sm font-bold text-leaf-deep mb-1">요약</p><p class="text-[15px] leading-relaxed">' + hl(t.summary) + '</p></div>' : "") +
+      '<div><p class="text-sm font-bold text-sub mb-3">설화 원문 (각주 번호를 누르면 바로 옆에 설명이 열립니다)</p><div class="font-serif text-[16px] sm:text-[17px] leading-[2.1] whitespace-pre-line">' + formatStoryBody(t) + '</div></div></div>';
+    $("#modal").classList.remove("hidden"); document.body.style.overflow = "hidden";
+  }
+
+  function closeModal() {
+    closeInlinePopover();
+    $("#modal").classList.add("hidden");
+    document.body.style.overflow = "";
+  }
+
+  function showView(name) {
+    const views = ["archive", "test", "china", "stats"];
+    const target = views.includes(name) ? name : "archive";
+    views.forEach(v => $("#view-" + v).classList.toggle("hidden", v !== target));
+    document.querySelectorAll(".tab-btn").forEach(b => b.dataset.tab === target ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+    if (target === "stats") animateBars();
+    window.scrollTo({ top: 0 });
+  }
+
+  document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => { location.hash = b.dataset.tab; }));
+  window.addEventListener("hashchange", () => showView(location.hash.slice(1)));
+  $("#m-scrap").addEventListener("click", () => currentModalTaleId && toggleScrap(currentModalTaleId));
+  $("#m-body").addEventListener("click", e => {
+    if (e.target.closest(".fn-pop-close")) { closeInlinePopover(); return; }
+    const btn = e.target.closest(".fn-btn");
+    if (!btn) return;
+    const anchor = btn.closest(".fn-anchor");
+    const alreadyOpen = btn.getAttribute("aria-expanded") === "true";
+    closeInlinePopover();
+    if (alreadyOpen || !anchor) return;
+    const tale = TALES.find(t => String(t.id) === String(btn.dataset.taleId));
+    const notes = (tale && tale.footnotes) || [];
+    const note = notes.find(n => String(n && (n.num ?? n.번호)) === String(btn.dataset.fnNum));
+    const text = note ? (note.text ?? note.내용 ?? "각주 내용이 없습니다.") : "각주 내용을 찾지 못했습니다.";
+    const pop = document.createElement("span");
+    pop.className = "fn-inline-popover";
+    pop.setAttribute("role", "tooltip");
+    pop.innerHTML = '<span class="fn-pop-head"><span>각주 (' + esc(btn.dataset.fnNum) + ')</span><button type="button" class="fn-pop-close" aria-label="각주 닫기">✕</button></span><span>' + esc(text) + '</span>';
+    anchor.appendChild(pop);
+    btn.setAttribute("aria-expanded", "true");
+  });
+  document.querySelectorAll("[data-close]").forEach(e => e.addEventListener("click", closeModal));
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+      if (document.querySelector(".fn-inline-popover")) closeInlinePopover();
+      else if (!$("#modal").classList.contains("hidden")) closeModal();
+    }
+  });
+  $("#q").addEventListener("input", e => { state.q = e.target.value.trim(); renderFilters(); renderGrid(); });
+  $("#q-clear").addEventListener("click", () => { state.q = ""; $("#q").value = ""; refresh(); });
+  $("#scrap-filter").addEventListener("click", () => { onlyScrapped = !onlyScrapped; saveScraps(); renderGrid(); });
+  $("#scrap-export").addEventListener("click", () => {
+    const picked = TALES.filter(t => scrappedIds.has(String(t.id)));
+    const blob = new Blob([JSON.stringify(picked, null, 2)], { type: "application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "scrapped_tales.json"; a.click();
+  });
+  $("#reset").addEventListener("click", () => { Object.assign(state, EMPTY); onlyScrapped = false; saveScraps(); refresh(); });
+  $("#sort").addEventListener("change", e => { sortBy = e.target.value; renderGrid(); });
+  document.querySelectorAll(".view-btn").forEach(b => b.addEventListener("click", () => { viewMode = b.dataset.view; renderGrid(); }));
+  $("#c-q").addEventListener("input", e => { cstate.q = e.target.value.trim(); renderChina(); });
+
+  function loadOptionalDataJs() {
+    return new Promise(resolve => {
+      const s = document.createElement("script");
+      s.src = "./data.js";
+      s.async = true;
+      s.onload = () => resolve();
+      s.onerror = () => resolve();
+      document.body.appendChild(s);
+    });
+  }
+
+  async function init() {
+    let rawTales = [];
+    let fetchError = "";
+    try {
+      const res = await fetch("./data/tales_ready.json", { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      rawTales = await res.json();
+    } catch (err) {
+      fetchError = err && err.message ? err.message : String(err);
+    }
+
+    TALES = normalizeTales(rawTales);
+    if (!TALES.length) {
+      await loadOptionalDataJs();
+      if (typeof TALES_DATA !== "undefined" && Array.isArray(TALES_DATA)) {
+        TALES = normalizeTales(TALES_DATA);
+        if (fetchError) showWarn("data/tales_ready.json 로드 실패로 예비 데이터(TALES_DATA)를 표시 중입니다 (" + fetchError + ").");
+      } else {
+        showWarn("설화 데이터를 불러오지 못했습니다" + (fetchError ? " (" + fetchError + ")" : "") + ".");
+      }
+    }
+
+    const provOrder = ["서울특별시", "경기도", "강원도", "충청도", "충청북도", "충청남도", "전라도", "전라북도", "전라남도", "경상도", "경상북도", "경상남도", "제주도"];
+    PROVINCES = [...new Set(TALES.map(t => t.province).filter(Boolean))].sort((a, b) => (provOrder.indexOf(a) < 0 ? 999 : provOrder.indexOf(a)) - (provOrder.indexOf(b) < 0 ? 999 : provOrder.indexOf(b)) || a.localeCompare(b, "ko"));
+    DISTRICTS = {};
+    TALES.forEach(t => { if (t.province && t.district) (DISTRICTS[t.province] = DISTRICTS[t.province] || new Set()).add(t.district); });
+    for (const p in DISTRICTS) DISTRICTS[p] = [...DISTRICTS[p]].sort((a, b) => a.localeCompare(b, "ko"));
+
+    saveScraps(); buildFilters(); refresh(); renderStats(); renderTest(); renderChina(); showView(location.hash.slice(1));
+
+    await loadOptionalDataJs();
+    if (typeof CHINA_TALES !== "undefined" && Array.isArray(CHINA_TALES)) {
+      CHINA = CHINA_TALES.map((r, i) => ({
+        id: r.id ?? ("CN-" + (i + 1)),
+        title: r.title ?? "",
+        source: r.source ?? "",
+        motif_tags: Array.isArray(r.motif_tags) ? r.motif_tags : String(r.motif_tags || "").split(/[,·/|]/).map(s => s.trim()).filter(Boolean),
+        summary: r.summary ?? "",
+        content: r.content ?? ""
+      }));
+      renderChina();
+    }
+  }
+  init();
+})();
+</script>
+</body>
+</html>
