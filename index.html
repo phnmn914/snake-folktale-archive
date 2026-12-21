@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한국 구비문학 속 뱀 설화 디지털 아카이브</title>
+<meta name="claude:search" content="한국 구비문학 뱀 설화를 검색하는 디지털 아카이브. 메인 화면의 검색창과 분류 필터로 설화를 찾아 원문을 모달로 읽고, 반려뱀 테스트로 나에게 어울리는 설화 속 뱀을 찾아 해당 설화로 이동하며, 분류 통계를 참고 자료로 볼 수 있다. 중국 뱀 설화 참고 자료를 따로 모아 보고, 한국 설화 상세에서 모티프가 겹치는 중국 설화를 찾아 두 단으로 나란히 비교할 수 있다. 밝은 연두색 포인트의 깔끔한 화이트 디자인.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<!-- 설화 데이터: 한국 설화: ./data/tales_ready.json (fetch) / 중국 참고 설화: data.js (CHINA_TALES) -->
+<script src="data.js"></script>
+<script>
+if (window.tailwind) tailwind.config = {
+  theme: { extend: {
+    colors: {
+      paper: '#FAFBF7', line: '#E4E8DA', ink: '#1E1E1E', sub: '#5F6656',
+      leaf: { DEFAULT: '#9BCB5B', soft: '#EFF7E3', ink: '#4A7A1C', deep: '#3B6416' }
+    },
+    fontFamily: { sans: ['Pretendard', 'system-ui', 'sans-serif'], serif: ['"Noto Serif KR"', 'serif'] }
+  } }
+};
+</script>
+<style>
+  :root{color-scheme:light}
+  *{min-width:0}
+  body{background:#FAFBF7;color:#1E1E1E;font-family:Pretendard,system-ui,sans-serif;overflow-x:clip;word-break:keep-all;-webkit-font-smoothing:antialiased}
+  .clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .fade-in{animation:fi .3s ease both}@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .bar{transition:width .7s cubic-bezier(.2,.7,.2,1)}
+  mark{background:#FFF0A8;color:inherit;border-radius:3px;padding:0 1px}
+  :focus-visible{outline:2px solid #9BCB5B;outline-offset:2px}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  .scrap{width:40px;height:40px;flex:none;border-radius:999px;border:1px solid #E4E8DA;background:#fff;color:#B9BFAE;font-size:19px;line-height:1}
+  .scrap[aria-pressed=true]{background:#FDF3DC;border-color:#EBD08F;color:#C98A06}
+  .fn{display:inline-block;min-width:20px;padding:0 5px;margin:0 2px;vertical-align:super;border-radius:999px;background:#EFF7E3;color:#3B6416;font:700 11px/18px Pretendard,sans-serif}
+  .opt[aria-pressed=true]{background:#FDF3DC;border-color:#EBD08F;font-weight:600}
+</style>
+</head>
+<body class="min-h-screen">
+
+<!-- ================= 헤더 ================= -->
+<header class=" top-0 z-30 bg-white/90 backdrop-blur border-b border-line">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row md:items-center md:justify-between gap-1 md:gap-4 py-2.5">
+    <a href="#archive" class="flex items-center gap-2.5 shrink-0 min-h-[44px]">
+      <svg width="30" height="30" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#EFF7E3"/><path d="M9 26c4-10 10 2 14-6s6-8 8-6" fill="none" stroke="#7DB33E" stroke-width="3.4" stroke-linecap="round"/><circle cx="31" cy="13.6" r="1.5" fill="#3B6416"/></svg>
+      <span class="font-bold text-[15px] sm:text-base tracking-tight">한국 구비문학 속 <span class="text-leaf-ink">뱀 설화</span> 디지털 아카이브</span>
+    </a>
+    <nav class="flex gap-1 overflow-x-auto -mx-1 px-1" aria-label="주요 메뉴">
+      <button data-tab="archive" class="tab-btn">설화 아카이브</button>
+      <button data-tab="test" class="tab-btn">반려뱀 테스트</button>
+      <button data-tab="china" class="tab-btn tab-sub">중국 참고 설화</button>
+      <button data-tab="stats" class="tab-btn tab-sub">통계 자료</button>
+    </nav>
+  </div>
+</header>
+<style>
+  .tab-btn{flex:none;min-height:40px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:600;color:#5F6656;transition:background .2s,color .2s}
+  .tab-btn:hover{background:#F2F4EC;color:#1E1E1E}
+  .tab-btn[aria-current=page]{background:#9BCB5B;color:#1E1E1E}
+  .tab-sub{font-weight:500;font-size:13px;padding:0 11px}
+</style>
+
+<main class="max-w-6xl mx-auto px-4 sm:px-6 pb-20">
+<div id="data-warn" class="hidden mt-6 rounded-xl border border-[#F2C9BF] bg-[#FFF4F1] px-4 py-3 text-sm text-[#8A2F1E]" role="alert"></div>
+
+<!-- ================= 메인: 설화 아카이브 검색 ================= -->
+<section id="view-archive" class="view fade-in">
+  <div class="grid md:grid-cols-[minmax(0,1fr)_300px] gap-4 mt-6 sm:mt-8 items-stretch">
+    <div class="relative overflow-hidden rounded-2xl bg-white border border-line p-6 sm:p-8">
+      <svg class="absolute -right-6 -bottom-4 w-[260px] sm:w-[340px] opacity-90 pointer-events-none" viewBox="0 0 340 160" aria-hidden="true">
+        <path d="M10 140 C 80 140, 90 70, 160 70 S 250 130, 290 80 S 280 20, 230 30" fill="none" stroke="#DDEFC6" stroke-width="20" stroke-linecap="round"/>
+        <path d="M10 140 C 80 140, 90 70, 160 70 S 250 130, 290 80 S 280 20, 230 30" fill="none" stroke="#9BCB5B" stroke-width="2" stroke-dasharray="1 11" stroke-linecap="round"/>
+        <circle cx="230" cy="30" r="11" fill="#BFE08F"/><circle cx="226" cy="27" r="2.2" fill="#3B6416"/>
+      </svg>
+      <p class="relative text-sm font-semibold text-leaf-ink">한국구비문학대계 · 뱀 설화 AI 구조화 분석</p>
+      <h1 class="relative mt-2 text-[28px] sm:text-[38px] font-extrabold leading-[1.18] tracking-tight">뱀이 등장하는 옛이야기를<br>찾아 읽어 보세요</h1>
+      <p class="relative mt-3 text-sub text-[15px] sm:text-base max-w-md leading-relaxed">키워드와 분류 조건을 조합해 검색하고, 카드를 누르면 설화 원문 전문이 열립니다.</p>
+    </div>
+    <a href="#test" class="group rounded-2xl bg-leaf-soft border border-[#D6EBBB] p-6 flex flex-col justify-between gap-5 hover:border-leaf transition">
+      <div>
+        <span class="inline-block px-2.5 py-1 rounded-full bg-white text-leaf-ink text-xs font-bold">테스트</span>
+        <p class="mt-3 text-xl font-extrabold leading-snug">나와 꼭 맞는<br>반려뱀은 누구일까?</p>
+        <p class="mt-2 text-sm text-sub">질문 6개로 설화 속 반려뱀을 찾고, 그 뱀이 나오는 설화도 읽어 보세요.</p>
+      </div>
+      <span class="inline-flex items-center justify-center min-h-[44px] rounded-full bg-leaf text-ink font-bold text-sm group-hover:brightness-105">반려뱀 테스트 하러 가기 →</span>
+    </a>
+  </div>
+
+  <!-- 통합 검색 · 필터 패널 (PC에서 상단 고정) -->
+  <div id="panel" class=" z-20 mt-4" style="top:calc(var(--hh,60px) + 10px)">
+    <div class="rounded-2xl bg-white/95 backdrop-blur border border-line shadow-[0_8px_28px_-16px_rgba(30,40,20,.25)] p-4 sm:p-5 space-y-4">
+      <label class="relative block">
+        <span class="sr-only">키워드 검색</span>
+        <svg class="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4A7A1C" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" autocomplete="off" placeholder="제목 · 원문 · 분류 근거 · 지역명 검색 (예: 승천, 은혜, 강원도, 현북면)" class="w-full h-14 pl-12 pr-12 rounded-xl border-2 border-line bg-paper text-[16px] sm:text-[17px] focus:outline-none focus:border-leaf focus:bg-white [&::-webkit-search-cancel-button]:hidden">
+        <button id="q-clear" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full grid place-items-center hover:bg-line" aria-label="검색어 지우기">
+          <svg width="16" height="16" viewBox="0 0 24 24" stroke="#5F6656" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </label>
+      <div id="suggest" class="flex flex-wrap items-center gap-1.5 -mt-1"></div>
+      <div id="filter-groups" class="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3"></div>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 pt-3 border-t border-line">
+        <p class="text-[15px] grow" aria-live="polite">총 <b id="count" class="text-leaf-ink text-xl"></b>편의 설화가 검색되었습니다 <span id="count-total" class="text-sm text-sub"></span></p>
+        <button id="reset" type="button" class="min-h-[40px] px-4 rounded-full border border-line text-sm text-sub hover:border-leaf hover:text-leaf-ink inline-flex items-center gap-1.5">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>필터 초기화
+        </button>
+      </div>
+      <div id="active" class="flex flex-wrap items-center gap-1.5 -mt-1"></div>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-center justify-between gap-3 mt-6">
+    <label class="flex items-center gap-2 text-sm text-sub">정렬
+      <select id="sort" class="h-10 rounded-lg border border-line bg-white px-3 text-[15px] text-ink focus:outline-none focus:border-leaf">
+        <option value="id">설화 번호순</option>
+        <option value="id-desc">설화 번호 역순</option>
+        <option value="title">제목 가나다순</option>
+        <option value="title-desc">제목 역순</option>
+      </select>
+    </label>
+    <div class="flex flex-wrap gap-2 ml-auto">
+      <button id="only" type="button" aria-pressed="false" class="opt h-11 px-3 rounded-lg border border-line bg-white text-sm">★ 스크랩만 보기</button>
+      <button id="export" type="button" class="h-11 px-3 rounded-lg border border-line bg-white text-sm hover:border-leaf">스크랩 JSON 내보내기</button>
+    </div>
+    <div class="inline-flex rounded-lg border border-line bg-white p-1" role="group" aria-label="보기 방식">
+      <button data-view="grid" class="view-btn h-9 px-3 rounded-md text-sm inline-flex items-center gap-1.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/></svg>카드</button>
+      <button data-view="list" class="view-btn h-9 px-3 rounded-md text-sm inline-flex items-center gap-1.5"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="4" width="18" height="4" rx="1.5"/><rect x="3" y="10" width="18" height="4" rx="1.5"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg>리스트</button>
+    </div>
+  </div>
+  <style>.view-btn{color:#5F6656}.view-btn[aria-pressed=true]{background:#EFF7E3;color:#3B6416;font-weight:600}</style>
+
+  <div id="grid" class="grid gap-4 mt-4"></div>
+  <p class="text-xs text-sub mt-6">※ 설화 데이터는 <code class="bg-white border border-line rounded px-1">data/tales_ready.json</code>에서 불러옵니다. 스크랩은 이 브라우저에만 저장됩니다.</p>
+</section>
+
+<!-- ================= 반려뱀 테스트 ================= -->
+<section id="view-test" class="view hidden fade-in">
+  <div class="max-w-2xl mx-auto mt-8"><div id="test-root"></div></div>
+</section>
+
+<!-- ================= 통계 자료 (참고) ================= -->
+<section id="view-stats" class="view hidden fade-in">
+  <div class="mt-8">
+    <p class="text-sm font-semibold text-leaf-ink">참고 자료</p>
+    <h2 class="text-2xl sm:text-[28px] font-extrabold tracking-tight mt-1">분류 범주별 분포</h2>
+    <p class="text-sub text-[15px] mt-1" id="chart-note"></p>
+  </div>
+  <div id="charts" class="grid md:grid-cols-3 gap-4 mt-5"></div>
+  <p class="text-xs text-sub mt-4">막대를 누르면 해당 조건으로 설화 아카이브를 검색합니다.</p>
+</section>
+
+<!-- ================= 중국 참고 설화 모아보기 ================= -->
+<section id="view-china" class="view hidden fade-in">
+  <div class="mt-8">
+    <p class="text-sm font-semibold" style="color:#A23E2A">참고 자료</p>
+    <h2 class="text-2xl sm:text-[28px] font-extrabold tracking-tight mt-1">중국 참고 설화 모아보기</h2>
+    <p class="text-sub text-[15px] mt-1">한국 설화와 비교하기 위한 중국 문헌·구비 뱀 설화입니다. 카드를 누르면 원문과 함께 모티프가 비슷한 한국 설화를 볼 수 있습니다.</p>
+  </div>
+  <div class="mt-5 rounded-2xl bg-white border border-line p-4 sm:p-5 space-y-3">
+    <label class="relative block">
+      <span class="sr-only">중국 설화 검색</span>
+      <svg class="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#A23E2A" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="c-q" type="search" autocomplete="off" placeholder="제목 · 출전 · 요약 · 원문 검색 (예: 수신기, 백사)" class="w-full h-12 pl-11 pr-4 rounded-xl border border-line bg-paper text-base focus:outline-none focus:border-[#A23E2A] focus:bg-white">
+    </label>
+    <div class="flex flex-wrap items-center gap-1.5"><span class="text-xs text-sub mr-1">모티프</span><div id="c-motifs" class="contents"></div></div>
+    <p class="text-[15px] pt-2 border-t border-line">총 <b id="c-count" class="text-xl" style="color:#A23E2A"></b>편</p>
+  </div>
+  <div id="c-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-5"></div>
+  <p class="text-xs text-sub mt-6">※ 중국 설화는 <code class="bg-white border border-line rounded px-1">data.js</code>의 <code class="bg-white border border-line rounded px-1">CHINA_TALES</code>에서 불러옵니다. 기본으로 들어 있는 3편은 비교 기능 시험용 샘플(문헌 내용 재구성 번역)입니다.</p>
+</section>
+</main>
+
+<footer class="border-t border-line bg-white">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 text-sm text-sub flex flex-wrap justify-between gap-2">
+    <span>한국 구비문학 속 뱀 설화 디지털 아카이브</span>
+    <span>자료 출처: 한국구비문학대계 · AI 구조화 분석 결과</span>
+  </div>
+</footer>
+
+<!-- ================= 상세 / 비교 모달 ================= -->
+<div id="modal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="m-title">
+  <div class="absolute inset-0 bg-ink/40" data-close></div>
+  <div id="m-panel" class="relative mx-auto my-3 sm:my-8 w-[calc(100%-20px)] max-w-3xl max-h-[calc(100vh-24px)] sm:max-h-[calc(100vh-64px)] flex flex-col rounded-2xl bg-white shadow-2xl overflow-hidden">
+    <div class="flex items-start justify-between gap-3 p-5 sm:p-6 border-b border-line">
+      <div>
+        <button id="m-back" class="hidden mb-2 min-h-[36px] px-3 -ml-1 rounded-full text-sm text-sub hover:bg-paper hover:text-ink">← 이전 화면으로</button>
+        <p id="m-meta" class="text-sm text-sub"></p>
+        <h3 id="m-title" class="font-serif font-bold text-[22px] sm:text-[28px] leading-tight mt-1.5"></h3>
+        <div id="m-tags" class="flex flex-wrap items-center gap-x-3 gap-y-2 mt-3"></div>
+      </div>
+      <div class="flex shrink-0 items-center gap-1"><button id="m-scrap" type="button" class="scrap hidden" aria-label="스크랩" title="스크랩">★</button>
+      <button id="m-x" data-close class="shrink-0 w-11 h-11 rounded-full hover:bg-paper grid place-items-center" aria-label="닫기">
+        <svg width="20" height="20" viewBox="0 0 24 24" stroke="#1E1E1E" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button></div>
+    </div>
+    <div class="overflow-y-auto" id="m-body"></div>
+    <div class="flex justify-end p-4 border-t border-line">
+      <button data-close class="min-h-[44px] px-6 rounded-full bg-leaf text-ink font-bold text-sm hover:brightness-105">닫기</button>
+    </div>
+  </div>
+</div>
+
+<div id="fn-pop" role="note" class="hidden fixed z-[60] w-[280px] max-h-[40vh] overflow-y-auto rounded-xl border border-leaf bg-white shadow-xl p-4 text-sm leading-relaxed whitespace-pre-line"></div>
+
+<script>
+/* =====================================================================
+   1) 데이터 — 같은 폴더의 data.js 에서 불러옵니다 (<head>의 <script src="data.js">)
+   data.js 에 선언된 TALES_DATA(한국 설화)와 CHINA_TALES(중국 참고 설화)를 그대로 읽습니다.
+   파일이 없거나 배열이 아니면 빈 목록으로 열고 화면 상단에 안내를 띄웁니다.
+   ===================================================================== */
+const CN_SOURCE = (typeof CHINA_TALES !== "undefined" && Array.isArray(CHINA_TALES)) ? CHINA_TALES : [];
+const DATA_URL = "./data/tales_ready.json";
+
+/* 중국 설화 데이터의 키 이름이 다르면 여기서 연결해 주세요. */
+const CHINA_FIELD_MAP = {
+  id: "id", title: "title", source: "source",
+  motif_tags: "motif_tags", summary: "summary", content: "content"
+};
+
+/* 한국 설화 키 연결: 앞에 적은 이름부터 찾습니다. 공백·밑줄·대소문자는 무시합니다. */
+const KEYS = {
+  id: ["ID"], province: ["폴더_지역명", "광역_지역", "province"], district: ["세부_지역", "district"], num: ["설화번호"],
+  title: ["설화_제목"], summary: ["분류_근거_요약"],
+  reason: ["AI_분류_근거", "분류_근거", "AI_분석_근거", "reason"], text: ["원문_정리본", "body_for_web", "원문"],
+  notes: ["각주", "주석", "footnotes"], surveyor: ["조사자"], teller: ["제보자"],
+  form: ["등장_형태", "form"], relation: ["인간과의_관계", "관계", "relation"],
+  nature: ["서사의_성격", "서사_성격", "nature"], action: ["행동_유형", "action"], tendency: ["성향"]
+};
+
+/* 분류 체계 (필터·통계 공통) */
+const CATEGORIES = [
+  { key: "form",     label: "등장 형태",     options: ["실제 동물", "인간 둔갑", "의인화"] },
+  { key: "relation", label: "인간과의 관계", options: ["협력", "대립", "보은", "공존"] },
+  { key: "nature",   label: "서사의 성격",   options: ["유래담", "교훈담", "풍자, 비판"] }
+];
+
+/* 검색창 아래 추천 검색어 */
+const SUGGEST_WORDS = ["업구렁이", "이무기", "승천", "은혜", "둔갑"];
+
+/* =====================================================================
+   2) 반려뱀 테스트 — 결과 유형 / 문항
+   filter: 결과 화면의 '설화 보러가기' 버튼이 아카이브에 걸어 줄 조건
+   ===================================================================== */
+const TYPES = {
+  U: {
+    name: "업구렁이", catch: "집안에 복을 부르는 터줏대감", group: "공존형 반려뱀",
+    color: "#4A7A1C", bg: "#EFF7E3",
+    tags: ["#느긋함", "#집지킴이", "#복덩이", "#한결같음"],
+    desc: "곳간 구석이나 대들보 위처럼 아늑한 자리를 좋아하는 느긋한 반려뱀이에요. 크게 티 내지 않지만 이 아이가 집에 있으면 이상하게 일이 술술 풀려요. 집을 아끼는 마음이 통하면 평생 곁을 지켜 줍니다.",
+    fit: "집에 있는 시간이 많고, 익숙한 공간과 일상을 소중히 여기는 집사",
+    care: ["따뜻하고 조용한 구석 자리를 마련해 주세요", "절대 내쫓지 마세요. 업이 나가면 복도 함께 나간대요", "정월엔 시루떡 한 접시로 고마움을 표현해 보세요"],
+    tale: "설화 속 업구렁이는 집의 재물과 복을 지키는 존재예요. 업을 함부로 쫓아내면 집안이 기울었다는 이야기가 많아, 사람과 뱀이 서로를 존중하며 함께 사는 모습을 보여 줍니다.",
+    filter: { relation: "공존" }
+  },
+  B: {
+    name: "보은 구렁이", catch: "받은 사랑은 꼭 갚는 의리파", group: "보은형 반려뱀",
+    color: "#A86A12", bg: "#FDF3DC",
+    tags: ["#의리파", "#기억력_만렙", "#다정함", "#든든한_내편"],
+    desc: "처음 만난 날, 처음 받은 간식까지 다 기억하는 다정한 반려뱀이에요. 집사가 곤란할 때면 어디선가 나타나 결정적인 도움을 줍니다. 마음을 준 만큼 몇 배로 돌려주는 아이예요.",
+    fit: "정이 많고, 작은 친절을 자주 베푸는 집사",
+    care: ["처음 만난 날을 기념해 주세요. 이 아이도 다 기억해요", "괴롭힘당하는 작은 생명을 보면 지나치지 마세요", "위기의 순간, 생각지 못한 보답이 찾아올 수 있어요"],
+    tale: "보은 설화에서 사람에게 목숨을 구원받은 뱀은 훗날 은인을 위기에서 구하거나 복을 가져다줍니다. 작은 생명에게도 베푼 자비는 반드시 돌아온다는 이야기예요.",
+    filter: { relation: "보은" }
+  },
+  I: {
+    name: "이무기", catch: "용을 꿈꾸는 대기만성형", group: "도전형 반려뱀",
+    color: "#2F74A8", bg: "#E6F1FA",
+    tags: ["#꿈이_큰", "#천_년의_인내", "#성장형", "#언젠가_용"],
+    desc: "지금은 뱀이지만 마음속엔 늘 하늘이 있는 반려뱀이에요. 매일 조금씩 수행하며 큰 꿈을 키우죠. 함께 성장할 집사를 만나면 언젠가 구름을 타고 날아오를지도 몰라요.",
+    fit: "목표가 크고, 오래 꾸준히 노력하는 집사",
+    care: ["넓고 깊은 물가가 있는 집이 필요해요", "승천하는 날엔 '뱀이다!' 대신 '용이다!'라고 외쳐 주세요", "천 년쯤은 기다려 줄 인내심이 필수예요"],
+    tale: "이무기 설화는 오랜 수행 끝에 용이 되어 하늘로 오르려는 뱀의 이야기예요. 사람의 말 한마디에 승천이 이뤄지거나 좌절되고, 그 흔적이 용소 같은 지명으로 남기도 합니다.",
+    filter: { q: "이무기" }
+  },
+  D: {
+    name: "독사", catch: "선을 지키는 까칠한 경비대장", group: "대립형 반려뱀",
+    color: "#B54A43", bg: "#FBEAE7",
+    tags: ["#원칙주의", "#경계선_확실", "#츤데레", "#최강_경비"],
+    desc: "아무에게나 곁을 내주지 않는 까칠한 반려뱀이에요. 규칙과 약속을 중요하게 여기고, 낯선 이나 무례한 손님 앞에서는 누구보다 든든한 경비가 되어 줍니다. 한번 믿은 집사에겐 은근히 다정해요.",
+    fit: "원칙이 분명하고, 혼자만의 시간을 존중하는 집사",
+    care: ["허락 없이 만지면 안 돼요. 경계선 존중이 핵심이에요", "약속을 어기면 아주 오래 기억해요", "낯선 손님이 오면 든든한 경비대장이 되어 줘요"],
+    tale: "대립형 설화에서 뱀은 사람과 맞서는 적대자나 금기를 어긴 이를 벌주는 존재로 나옵니다. 복수와 시험, 징벌의 이야기로 지켜야 할 경계를 일깨우고, 욕심 많은 사람을 풍자하기도 해요.",
+    filter: { relation: "대립" }
+  }
+};
+
+const QUESTIONS = [
+  { q: "반려뱀을 데려온 첫날, 어디에 집을 꾸며 줄까요?",
+    a: [["집 안 가장 아늑하고 따뜻한 구석 자리", "U"], ["언제든 눈 맞출 수 있는 내 침대 옆", "B"], ["햇볕 잘 들고 탁 트인 높은 창가", "I"], ["아무도 함부로 못 건드리는 잠금장치 달린 공간", "D"]] },
+  { q: "반려뱀 이름을 짓는다면?",
+    a: [["복이 굴러오라고 '복덩이'", "U"], ["오래오래 함께하자고 '단짝'", "B"], ["크게 되라고 '용이'", "I"], ["카리스마 있게 '흑요'", "D"]] },
+  { q: "주말에 반려뱀과 보내는 시간은?",
+    a: [["집에서 같이 뒹굴뒹굴, 그게 최고의 휴식", "U"], ["동네 산책하며 이웃들과 인사 나누기", "B"], ["산 넘고 물 건너 새로운 곳으로 모험", "I"], ["각자 조용히, 서로의 시간을 존중하기", "D"]] },
+  { q: "반려뱀에게 딱 하나 바란다면?",
+    a: [["우리 집을 든든하게 지켜 주기", "U"], ["내 마음을 알아주는 단짝이 되기", "B"], ["나와 함께 쑥쑥 성장하기", "I"], ["낯선 사람은 확실하게 경계하기", "D"]] },
+  { q: "반려뱀이 밤새 집 안을 헤집어 놓았어요!",
+    a: [["복 들어올 자리를 만드는 중이겠지", "U"], ["무슨 이유가 있었을 거야, 천천히 살펴본다", "B"], ["집이 좁았구나! 더 넓은 집을 알아본다", "I"], ["우리 집 규칙을 다시 확실히 정한다", "D"]] },
+  { q: "친구가 '뱀을 왜 키워?'라고 묻는다면?",
+    a: [["\"우리 집 복덩이거든\"", "U"], ["\"얘만큼 의리 있는 애가 없어\"", "B"], ["\"언젠가 용이 될 애야\"", "I"], ["\"아무나 못 키우는 매력이 있지\"", "D"]] }
+];
+
+/* =====================================================================
+   3) 공통 유틸 · 데이터 정규화
+   ===================================================================== */
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const norm = v => String(v ?? "").replace(/[\s,·・/]/g, "");   // "풍자, 비판" == "풍자·비판" == "풍자비판"
+const same = (a, b) => norm(a) === norm(b);
+
+let TALES = [];
+const PROVINCES = [], DISTRICTS = {};
+const PROVINCE_ORDER = ["서울특별시", "서울", "경기도", "강원도", "충청도", "충청북도", "충청남도", "전라도", "전라북도", "전라남도", "경상도", "경상북도", "경상남도", "제주도"];
+const ordIdx = p => { const i = PROVINCE_ORDER.indexOf(p); return i < 0 ? 999 : i; };
+
+const nk = k => String(k).replace(/[\s_\-]/g, "").toLowerCase();
+const flat = v => v == null ? "" : Array.isArray(v) ? v.map(flat).filter(Boolean).join(", ") : typeof v === "object" ? Object.values(v).map(flat).filter(Boolean).join(" ") : String(v).trim();
+function reader(r) {
+  const m = {};
+  const add = o => { for (const [k, v] of Object.entries(o)) if (!(nk(k) in m)) m[nk(k)] = v; };
+  add(r);
+  for (const [k, v] of Object.entries(r)) if (v && typeof v === "object" && !Array.isArray(v) && /분류|분석|태그/.test(k)) add(v);
+  return names => { for (const n of names) { const v = m[nk(n)]; if (flat(v) !== "") return v; } return ""; };
+}
+/* 각주: 배열, {"1":"…"} 객체, "(1) … (2) …" 문자열을 모두 {번호: 내용}으로 변환 */
+function parseNotes(v) {
+  const out = {}; let last = null;
+  const put = (x, i) => {
+    const s = String(x).trim(), m = s.match(/^(?:\[\[fn:\s*(\d+)\s*\]\]|\((\d+)\)|\[(\d+)\]|(\d{1,3})[).:])\s*/);
+    const n = m ? +(m[1] || m[2] || m[3] || m[4]) : i;
+    if (n != null) { out[n] = m ? s.slice(m[0].length) : s; last = n; }
+    else if (last != null) out[last] += " " + s;
+  };
+  if (Array.isArray(v)) v.forEach((x, i) => {
+    if (x && typeof x === "object") {
+      const g = reader(x), n = String(g(["번호", "num", "id", "n"])).match(/\d+/);
+      out[n ? +n[0] : i + 1] = flat(g(["내용", "설명", "주석", "text", "content", "note"]));
+    } else put(x, i + 1);
+  });
+  else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) { const n = k.match(/\d+/); if (n) out[+n[0]] = flat(x); }
+  else if (v) {
+    String(v).replace(/\s*(?=\(\d{1,3}\)|\[\[fn:)/g, "\n").split(/\n+/).filter(x => x.trim()).forEach(x => put(x, null));
+    if (last == null) out[1] = String(v);
+  }
+  return out;
+}
+function ingest(json) {
+  const rows = Array.isArray(json) ? json : Object.values(json || {}).find(Array.isArray) || [];
+  if (!rows.length) throw new Error("JSON에서 설화 배열을 찾지 못했습니다");
+  const seen = new Set();
+  TALES = rows.map((r, i) => {
+    const get = reader(r), o = { raw: r };
+    for (const k in KEYS) o[k] = k === "notes" ? parseNotes(get(KEYS[k])) : k === "text" ? [get(KEYS[k])].flat().map(flat).join("\n").trim() : flat(get(KEYS[k]));
+    o.province = o.province.replace(/^[\d._\-\s]+/, "");
+    o.id = o.id || [o.province, o.district, o.num].filter(Boolean).join("-") || String(i + 1);
+    if (seen.has(o.id)) o.id += "#" + i;
+    seen.add(o.id);
+    o.num = o.num || o.id;
+    o.title = o.title || `${o.district || o.province} 설화 ${o.num}`.trim();
+    o.region = [o.province, o.district].filter(Boolean).join(" · ");
+    o._hay = [o.title, o.text, o.summary, o.reason, o.form, o.relation, o.nature, o.action, o.tendency, o.province, o.district, o.surveyor, o.teller, o.num].join(" ").toLowerCase();
+    return o;
+  });
+  PROVINCES.push(...[...new Set(TALES.map(t => t.province).filter(Boolean))].sort((a, b) => ordIdx(a) - ordIdx(b) || a.localeCompare(b, "ko")));
+  TALES.forEach(t => { if (t.province && t.district) (DISTRICTS[t.province] ||= new Set()).add(t.district); });
+  for (const p in DISTRICTS) DISTRICTS[p] = [...DISTRICTS[p]].sort((a, b) => a.localeCompare(b, "ko"));
+  CATEGORIES.forEach(c => TALES.forEach(t => { if (t[c.key] && !c.options.some(o => same(o, t[c.key]))) c.options.push(t[c.key]); }));
+}
+
+/* 스크랩 (이 브라우저의 localStorage) */
+const STORE = "snakeTales.scraps";
+let scraps = new Set();
+try { scraps = new Set(JSON.parse(localStorage.getItem(STORE) || "[]")); } catch (e) {}
+const scrapBtn = (id, cls) => `<button type="button" data-scrap="${esc(id)}" aria-pressed="${scraps.has(id)}" aria-label="스크랩" title="스크랩" class="scrap ${cls}">★</button>`;
+function toggleScrap(id) {
+  scraps.has(id) ? scraps.delete(id) : scraps.add(id);
+  try { localStorage.setItem(STORE, JSON.stringify([...scraps])); } catch (e) { alert("브라우저 저장소를 쓸 수 없어 새로고침하면 스크랩이 사라집니다."); }
+  renderGrid();
+}
+function exportScraps() {
+  const list = TALES.filter(t => scraps.has(t.id));
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ exported_at: new Date().toISOString(), count: list.length, tales: list.map(t => t.raw) }, null, 2)], { type: "application/json" }));
+  a.download = "snake-tales-scraps.json"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* 원문: 키워드 볼드 + 인라인 각주. '용'·'지네'는 '사용', '좋아지네' 같은 단어를 피하도록 앞뒤 글자를 확인합니다. */
+const KW = /구렁이|구렝이|구링이|뱀|이무기|호랭이|호랑이|두꺼비|(?:(?<![가-힣])|(?<=왕))지네|(?:(?<![가-힣])|(?<=(?<![가-힣])[청황백흑쌍]))용(?=(?:왕|궁|꿈|소|머리|님|들)?(?:이라고|이라는|이라서|이었다|이가|이나|이란|이여|이야|이지|인데|이다|으로|에서|에게|한테|처럼|이|은|는|을|를|과|와|의|도|만|에|로)*(?![가-힣]))/g;
+let fnTale = null;
+function rich(t) {
+  fnTale = t;
+  return String(t.text).split(/(\[\[fn:\s*\d+\s*\]\]|\(\d{1,3}\))/).map((p, i) => {
+    if (i % 2) {
+      const n = +p.match(/\d+/)[0];
+      if (p[0] === "(" && !(n in t.notes)) return p;
+      return `<button type="button" class="fn" data-fn="${n}" aria-label="각주 ${n}">${n}</button>`;
+    }
+    return mark(esc(p).replace(KW, "<b>$&</b>"));
+  }).join("");
+}
+const closeFn = () => $("#fn-pop").classList.add("hidden");
+
+const TAG_STYLE = {
+  form: "bg-leaf-soft text-leaf-deep",
+  relation: "bg-[#FDF3DC] text-[#8A5A0E]",
+  nature: "bg-[#F1F2ED] text-sub",
+  action: "bg-[#E6F1FA] text-[#2F5F86]",
+  tendency: "bg-[#F3EAF7] text-[#6B3F7F]"
+};
+const TAG_KEYS = [["form", "등장 형태"], ["relation", "인간과의 관계"], ["nature", "서사의 성격"], ["action", "행동 유형"], ["tendency", "성향"]];
+const tag = (k, v) => v ? `<span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${TAG_STYLE[k]}">${esc(v)}</span>` : "";
+
+/* =====================================================================
+   4) 탭 라우팅 (#archive 메인 / #test / #stats)
+   ===================================================================== */
+const VIEWS = ["archive", "test", "china", "stats"];
+function show(name) {
+  if (!VIEWS.includes(name)) name = "archive";
+  VIEWS.forEach(v => $("#view-" + v).classList.toggle("hidden", v !== name));
+  document.querySelectorAll(".tab-btn").forEach(b => b.dataset.tab === name ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  if (name === "stats") animateBars();
+  window.scrollTo({ top: 0 });
+}
+document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => { location.hash = b.dataset.tab; }));
+window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+
+/* =====================================================================
+   5) 통계 자료 (참고)
+   ===================================================================== */
+function renderStats() {
+  $("#chart-note").textContent = `현재 아카이브에 등록된 ${TALES.length.toLocaleString()}편을 기준으로 자동 집계한 참고용 분포입니다.`;
+  const shades = ["#7DB33E", "#A9D573", "#C9E6A3", "#E0C46A", "#D3D8C8"];
+  $("#charts").innerHTML = CATEGORIES.map(c => {
+    const rows = c.options.map(o => [o, TALES.filter(t => same(o, t[c.key])).length]);
+    const other = TALES.length - rows.reduce((a, r) => a + r[1], 0);
+    if (other > 0) rows.push(["미분류·기타", other]);
+    const max = Math.max(1, ...rows.map(r => r[1]));
+    return `<div class="rounded-2xl bg-white border border-line p-5">
+      <h3 class="font-bold">${c.label}</h3>
+      <div class="mt-4 space-y-3">
+        ${rows.map(([o, n], i) => {
+          const pct = TALES.length ? Math.round(n / TALES.length * 1000) / 10 : 0;
+          return `<button class="w-full text-left group" data-jump="${c.key}" data-val="${esc(o)}" ${o === "미분류·기타" ? "disabled" : ""}>
+            <div class="flex justify-between text-sm mb-1"><span class="group-hover:text-leaf-ink">${esc(o)}</span><span class="text-sub"><b class="text-ink">${pct}%</b> · ${n}편</span></div>
+            <div class="h-2.5 rounded-full bg-[#F1F2ED] overflow-hidden"><div class="bar h-full rounded-full" style="width:0;background:${shades[i % shades.length]}" data-w="${n / max * 100}"></div></div>
+          </button>`;
+        }).join("")}
+      </div>
+    </div>`;
+  }).join("");
+  document.querySelectorAll("[data-jump]").forEach(b => b.addEventListener("click", () => applyFilter({ [b.dataset.jump]: b.dataset.val })));
+}
+function animateBars() {
+  document.querySelectorAll(".bar").forEach(b => b.style.width = "0");
+  requestAnimationFrame(() => setTimeout(() => document.querySelectorAll(".bar").forEach(b => b.style.width = b.dataset.w + "%"), 40));
+}
+
+/* =====================================================================
+   6) 반려뱀 테스트
+   ===================================================================== */
+let step = -1, answers = [];
+function renderTest() {
+  const root = $("#test-root");
+  if (step === -1) {
+    root.innerHTML = `<div class="fade-in rounded-2xl bg-white border border-line overflow-hidden">
+      <div class="bg-leaf-soft p-8 sm:p-10 text-center">
+        <svg width="96" height="96" viewBox="0 0 100 100" class="mx-auto" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#fff"/><path d="M20 66c10-26 26 6 36-14s16-20 22-12" fill="none" stroke="#9BCB5B" stroke-width="8" stroke-linecap="round"/><circle cx="78" cy="40" r="2.6" fill="#3B6416"/><path d="M40 28a6 6 0 0 1 10 0 6 6 0 0 1 10 0c0 7-10 12-10 12s-10-5-10-12z" fill="#F28C8C"/></svg>
+        <p class="mt-4 text-sm font-semibold text-leaf-ink">설화 속 뱀 입양 상담소</p>
+        <h2 class="text-[28px] sm:text-[34px] font-extrabold leading-tight mt-1 tracking-tight">나와 꼭 맞는<br>반려뱀은 누구일까?</h2>
+        <p class="text-sub mt-3">질문 ${QUESTIONS.length}개에 답하면, 옛이야기 속 뱀 가운데<br class="hidden sm:block"> 당신과 가장 잘 맞는 반려뱀을 찾아 드려요.</p>
+      </div>
+      <div class="p-6 sm:p-8">
+        <div class="grid grid-cols-2 gap-2">
+          ${Object.values(TYPES).map(t => `<div class="rounded-xl p-3" style="background:${t.bg}"><p class="text-xs text-sub">${t.group}</p><p class="font-bold" style="color:${t.color}">${t.name}</p></div>`).join("")}
+        </div>
+        <button id="start" class="mt-6 w-full min-h-[52px] rounded-full bg-leaf text-ink font-bold text-base hover:brightness-105">입양 상담 시작하기</button>
+      </div>
+    </div>`;
+    $("#start").onclick = () => { step = 0; answers = []; renderTest(); };
+    return;
+  }
+  if (step >= QUESTIONS.length) return renderResult();
+  const Q = QUESTIONS[step];
+  root.innerHTML = `<div class="fade-in">
+    <div class="flex items-center justify-between text-sm text-sub">
+      <span class="font-bold text-leaf-ink">Q${step + 1}<span class="text-sub font-normal"> / ${QUESTIONS.length}</span></span>
+      ${step > 0 ? `<button id="prev" class="min-h-[44px] px-3 hover:text-leaf-ink">← 이전 문항</button>` : "<span></span>"}
+    </div>
+    <div class="h-1.5 rounded-full bg-line mt-2 overflow-hidden"><div class="h-full bg-leaf rounded-full transition-all" style="width:${step / QUESTIONS.length * 100}%"></div></div>
+    <div class="rounded-2xl bg-white border border-line p-6 sm:p-8 mt-5">
+      <h2 class="font-bold text-[21px] sm:text-[24px] leading-snug tracking-tight">${esc(Q.q)}</h2>
+      <div class="mt-6 grid gap-2.5">
+        ${Q.a.map(([t], i) => `<button data-i="${i}" class="opt text-left min-h-[56px] px-5 py-3 rounded-xl border-2 ${answers[step] === i ? "border-leaf bg-leaf-soft" : "border-line bg-white"} hover:border-leaf hover:bg-leaf-soft transition text-[15px] sm:text-base">${esc(t)}</button>`).join("")}
+      </div>
+    </div>
+  </div>`;
+  root.querySelectorAll(".opt").forEach(b => b.onclick = () => { answers[step] = +b.dataset.i; step++; renderTest(); });
+  const p = $("#prev"); if (p) p.onclick = () => { step--; renderTest(); };
+}
+function renderResult() {
+  const score = { U: 0, B: 0, I: 0, D: 0 };
+  answers.forEach((ai, qi) => score[QUESTIONS[qi].a[ai][1]]++);
+  const key = Object.keys(score).sort((a, b) => score[b] - score[a])[0];
+  const T = TYPES[key];
+  const n = TALES.filter(t => matches(t, { ...EMPTY, ...T.filter })).length;
+  $("#test-root").innerHTML = `<div class="fade-in">
+    <p class="text-center text-sm text-sub">당신과 꼭 맞는 반려뱀은</p>
+    <div class="mt-3 rounded-2xl overflow-hidden border border-line bg-white">
+      <div class="p-8 text-center" style="background:${T.bg}">
+        ${emblem(key, T.color)}
+        <p class="mt-4 text-sm font-semibold" style="color:${T.color}">${T.catch}</p>
+        <h2 class="text-[36px] sm:text-[44px] font-extrabold leading-tight tracking-tight">${T.name}</h2>
+        <span class="inline-block mt-2 px-3 py-1 rounded-full bg-white text-sm font-semibold" style="color:${T.color}">${T.group}</span>
+      </div>
+      <div class="p-6 sm:p-8 space-y-6">
+        <div class="flex flex-wrap gap-2 justify-center">${T.tags.map(t => `<span class="px-3 py-1.5 rounded-full text-sm font-semibold" style="background:${T.bg};color:${T.color}">${t}</span>`).join("")}</div>
+        <p class="text-[16px] leading-relaxed">${T.desc}</p>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div class="rounded-xl bg-paper border border-line p-4">
+            <p class="text-sm font-bold mb-1">이런 집사에게 추천해요</p>
+            <p class="text-[15px] text-sub leading-relaxed">${T.fit}</p>
+          </div>
+          <div class="rounded-xl bg-paper border border-line p-4">
+            <p class="text-sm font-bold mb-1">돌봄 포인트</p>
+            <ul class="text-[15px] text-sub leading-relaxed space-y-1">${T.care.map(c => `<li class="flex gap-2"><span style="color:${T.color}">•</span><span>${c}</span></li>`).join("")}</ul>
+          </div>
+        </div>
+        <div class="rounded-xl border border-line p-4">
+          <p class="text-sm font-bold mb-1">설화 속 ${T.name}</p>
+          <p class="text-[15px] text-sub leading-relaxed">${T.tale}</p>
+        </div>
+        <div>
+          <p class="text-sm text-sub mb-2">나의 응답 궁합</p>
+          ${Object.keys(TYPES).map(k => `<div class="flex items-center gap-3 text-sm mb-1.5"><span class="w-24 shrink-0">${TYPES[k].name}</span><div class="flex-1 h-2 bg-[#F1F2ED] rounded-full overflow-hidden"><div class="h-full rounded-full" style="width:${score[k] / QUESTIONS.length * 100}%;background:${TYPES[k].color}"></div></div><span class="w-6 text-right text-sub">${score[k]}</span></div>`).join("")}
+        </div>
+        <div class="grid sm:grid-cols-[1fr_auto] gap-2">
+          <button id="go-archive" class="min-h-[54px] px-4 rounded-full font-bold text-white hover:brightness-110" style="background:${T.color}">이 유형의 뱀이 등장하는 설화 보러가기 <span class="font-normal opacity-85">(${n}편)</span></button>
+          <button id="retry" class="min-h-[54px] px-6 rounded-full border border-line text-sub hover:border-leaf hover:text-leaf-ink">다시 하기</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+  $("#go-archive").onclick = () => applyFilter(T.filter);
+  $("#retry").onclick = () => { step = 0; answers = []; renderTest(); };
+  window.scrollTo({ top: 0 });
+}
+function emblem(k, c) {
+  const p = {
+    U: `<path d="M30 72h40V48L50 32 30 48z" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round"/><path d="M36 66c6-12 14 2 20-6s8-6 9-2" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`,
+    B: `<path d="M26 64c8-20 22 4 30-12s12-14 16-10" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"/><path d="M50 78l-8-8a5 5 0 0 1 8-6 5 5 0 0 1 8 6z" fill="#F28C8C"/>`,
+    I: `<path d="M32 80c14-6 4-20 16-28s2-22 14-30" fill="none" stroke="${c}" stroke-width="6" stroke-linecap="round"/><circle cx="66" cy="24" r="4" fill="#E0C46A"/><path d="M22 42h10M68 58h10M18 60h6" stroke="#E0C46A" stroke-width="2.5" stroke-linecap="round"/>`,
+    D: `<path d="M50 22l22 10v16c0 14-10 22-22 26-12-4-22-12-22-26V32z" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round"/><path d="M38 58c6-14 14 2 18-8s6-8 8-6" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`
+  };
+  return `<svg width="104" height="104" viewBox="0 0 100 100" class="mx-auto" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#fff"/>${p[k]}</svg>`;
+}
+
+/* =====================================================================
+   7) 설화 아카이브 — 통합 검색 · 다중 필터 · 정렬 · 상세 모달
+   ===================================================================== */
+const EMPTY = { q: "", form: "", relation: "", nature: "", province: "", district: "", scrap: "" };
+const state = { ...EMPTY };
+let sortBy = "id", viewMode = "grid";
+const FILTER_GROUPS = [...CATEGORIES, { key: "province", label: "지역", options: PROVINCES }];
+
+function matches(t, s) {
+  if (s.q) {
+    const words = s.q.toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.every(w => t._hay.includes(w))) return false;
+  }
+  for (const c of CATEGORIES) if (s[c.key] && !same(s[c.key], t[c.key])) return false;
+  if (s.province && t.province !== s.province) return false;
+  if (s.district && t.district !== s.district) return false;
+  if (s.scrap && !scraps.has(t.id)) return false;
+  return true;
+}
+const SORTS = {
+  "id":         (a, b) => String(a.num).localeCompare(String(b.num), "ko", { numeric: true }),
+  "id-desc":    (a, b) => String(b.num).localeCompare(String(a.num), "ko", { numeric: true }),
+  "title":      (a, b) => String(a.title).localeCompare(String(b.title), "ko"),
+  "title-desc": (a, b) => String(b.title).localeCompare(String(a.title), "ko")
+};
+
+function buildFilters() {
+  $("#filter-groups").innerHTML = FILTER_GROUPS.map(g => `
+    <label class="block">
+      <span class="block text-xs font-semibold text-sub mb-1">${g.label}</span>
+      <select data-k="${g.key}" class="w-full h-11 rounded-xl border border-line bg-white px-3 text-base focus:outline-none focus:border-leaf focus:ring-2 focus:ring-leaf/30">
+        <option value="">전체</option>
+        ${g.options.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join("")}
+      </select>
+    </label>`).join("") + `
+    <label id="district-wrap" class="hidden">
+      <span class="block text-xs font-semibold text-leaf-ink mb-1">↳ 세부 지역 <span id="district-of" class="text-sub font-normal"></span></span>
+      <select data-k="district" class="w-full h-11 rounded-xl border border-line bg-white px-3 text-base focus:outline-none focus:border-leaf focus:ring-2 focus:ring-leaf/30"></select>
+    </label>`;
+  $("#filter-groups").querySelectorAll("select").forEach(s => s.addEventListener("change", () => {
+    state[s.dataset.k] = s.value;
+    if (s.dataset.k === "province") state.district = "";   // 도를 바꾸면 세부 지역은 초기화
+    refresh();
+  }));
+  $("#suggest").innerHTML = `<span class="text-xs text-sub mr-1">추천 검색어</span>` + SUGGEST_WORDS.map(w => `<button data-w="${esc(w)}" class="min-h-[30px] px-3 rounded-full bg-paper border border-line text-sm text-sub hover:border-leaf hover:text-leaf-ink">${esc(w)}</button>`).join("");
+  $("#suggest").querySelectorAll("[data-w]").forEach(b => b.onclick = () => { state.q = b.dataset.w; refresh(); });
+}
+function renderFilters() {
+  $("#filter-groups").querySelectorAll("select:not([data-k=district])").forEach(s => {
+    const g = FILTER_GROUPS.find(x => x.key === s.dataset.k);
+    const hit = g.options.find(o => same(o, state[s.dataset.k]));
+    s.value = hit || "";
+    s.classList.toggle("border-leaf", !!hit);
+    s.classList.toggle("bg-leaf-soft", !!hit);
+  });
+  /* 세부 지역: 도를 골랐을 때만 표시, 그 도의 읍·면만 목록에 */
+  const dw = $("#district-wrap"), ds = dw.querySelector("select");
+  const dl = state.province ? (DISTRICTS[state.province] || []) : [];
+  if (!dl.includes(state.district)) state.district = "";
+  dw.classList.toggle("hidden", !state.province);
+  $("#filter-groups").className = "grid grid-cols-2 gap-2 sm:gap-3 " + (state.province ? "md:grid-cols-4 lg:grid-cols-5" : "md:grid-cols-4");
+  if (ds.dataset.for !== state.province) {
+    ds.innerHTML = `<option value="">${esc(state.province)} 전체</option>` + dl.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
+    ds.dataset.for = state.province;
+    ds.disabled = !dl.length;
+  }
+  $("#district-of").textContent = state.province ? `(${state.province}${dl.length ? "" : " · 등록된 읍·면 없음"})` : "";
+  ds.value = state.district;
+  ds.classList.toggle("border-leaf", !!state.district);
+  ds.classList.toggle("bg-leaf-soft", !!state.district);
+
+  if ($("#q").value.trim() !== state.q) $("#q").value = state.q;
+  $("#q-clear").classList.toggle("hidden", !$("#q").value);
+
+  const chips = [];
+  if (state.q) chips.push(["q", "검색어", `“${state.q}”`]);
+  FILTER_GROUPS.forEach(g => { if (state[g.key]) chips.push([g.key, g.label, state[g.key]]); });
+  if (state.district) chips.push(["district", "세부 지역", state.district]);
+  if (state.scrap) chips.push(["scrap", "보기", "스크랩만"]);
+  $("#active").innerHTML = chips.length
+    ? `<span class="text-xs text-sub mr-1">적용된 조건</span>` + chips.map(([k, l, v]) => `
+      <button data-rm="${k}" class="inline-flex items-center gap-1 min-h-[32px] pl-3 pr-2 rounded-full bg-leaf-soft text-leaf-deep text-sm font-medium border border-[#D6EBBB] hover:border-leaf" aria-label="${esc(l)} 조건 해제">
+        <span class="opacity-70 text-xs">${esc(l)}</span> ${esc(v)}
+        <svg width="12" height="12" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>`).join("")
+    : `<span class="text-xs text-sub">적용된 조건 없음 · 전체 설화를 보고 있습니다</span>`;
+  $("#active").querySelectorAll("[data-rm]").forEach(b => b.onclick = () => {
+    state[b.dataset.rm] = "";
+    if (b.dataset.rm === "province") state.district = "";
+    refresh();
+  });
+  $("#reset").disabled = !chips.length;
+  $("#reset").classList.toggle("opacity-40", !chips.length);
+}
+
+function cardHTML(t) {
+  const list = viewMode === "list";
+  const badge = `<span class="shrink-0 px-2 py-0.5 rounded-md bg-leaf text-ink text-xs font-bold">${hl(t.region || "지역 미상")}</span>`;
+  const head = `<div class="flex items-center flex-wrap gap-2 pr-11">${badge}<span class="text-xs text-sub">No. ${esc(t.num)}</span></div>
+    <h3 class="font-serif font-bold text-lg leading-snug ${list ? "" : "pr-11"}">${hl(t.title)}</h3>`;
+  const who = [t.surveyor && `조사자 ${hl(t.surveyor)}`, t.teller && `구연자 ${hl(t.teller)}`].filter(Boolean).join(" · ");
+  const info = `<div class="flex flex-wrap gap-1.5">${TAG_KEYS.map(([k]) => tag(k, t[k])).join("")}</div>
+    ${who ? `<p class="text-xs text-sub">${who}</p>` : ""}
+    ${t.summary ? `<p class="clamp2 text-sm text-sub leading-relaxed">${hl(t.summary)}</p>` : ""}
+    ${t.reason ? `<p class="truncate text-xs text-leaf-deep bg-leaf-soft rounded-md px-2.5 py-1.5"><b>AI 근거</b> ${hl(t.reason)}</p>` : ""}`;
+  return `<div class="relative flex">
+    <button data-id="${esc(t.id)}" class="card w-full text-left bg-white border border-line hover:border-leaf hover:shadow-md transition ${list
+      ? "rounded-xl px-4 sm:px-5 py-4 grid sm:grid-cols-[minmax(0,240px)_minmax(0,1fr)] gap-x-6 gap-y-2 items-start"
+      : "rounded-2xl p-5 flex flex-col gap-3"}">
+      ${list ? `<div class="space-y-2">${head}</div><div class="space-y-2 sm:pr-12">${info}</div>` : head + info}
+    </button>
+    ${scrapBtn(t.id, "absolute top-3 right-3")}
+  </div>`;
+}
+function renderGrid() {
+  const list = TALES.filter(t => matches(t, state)).sort(SORTS[sortBy]);
+  $("#count").textContent = list.length.toLocaleString();
+  $("#count-total").textContent = `(전체 ${TALES.length.toLocaleString()}편 중)`;
+  document.querySelectorAll(".view-btn").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === viewMode));
+  $("#grid").className = "grid mt-4 " + (viewMode === "grid" ? "gap-4 sm:grid-cols-2 lg:grid-cols-3" : "gap-3 grid-cols-1");
+  $("#grid").innerHTML = list.length ? list.map(cardHTML).join("")
+    : `<div class="col-span-full rounded-2xl border border-dashed border-line bg-white p-10 text-center">
+        <p class="font-bold text-lg">조건에 맞는 설화가 없습니다</p>
+        <p class="text-sub text-sm mt-1">검색어를 줄이거나 조건을 하나씩 해제해 보세요.</p>
+        <button id="empty-reset" class="mt-4 min-h-[44px] px-5 rounded-full bg-leaf text-ink font-semibold text-sm">모든 조건 초기화</button>
+      </div>`;
+  $("#grid").querySelectorAll(".card").forEach(c => c.onclick = () => openModal(c.dataset.id, c));
+  $("#grid").querySelectorAll("[data-scrap]").forEach(b => b.onclick = () => {
+    const id = b.dataset.scrap; toggleScrap(id);
+    [...$("#grid").querySelectorAll("[data-scrap]")].find(x => x.dataset.scrap === id)?.focus();
+  });
+  const saved = TALES.filter(t => scraps.has(t.id)).length;
+  $("#only").setAttribute("aria-pressed", !!state.scrap);
+  $("#only").textContent = `★ 스크랩만 보기 (${saved})`;
+  $("#export").disabled = !saved;
+  $("#export").classList.toggle("opacity-40", !saved);
+  const er = $("#empty-reset"); if (er) er.onclick = () => applyFilter({});
+}
+function refresh() { renderFilters(); renderGrid(); }
+
+function hl(s) { return mark(esc(s)); }
+function mark(e) {
+  const words = state.q.split(/\s+/).filter(Boolean).map(w => esc(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (!words.length) return e;
+  const re = new RegExp("(" + words.join("|") + ")", "gi");
+  return e.replace(/(<[^>]*>)|([^<]+)/g, (m, tg, txt) => tg || txt.replace(re, "<mark>$1</mark>"));
+}
+
+/* 테스트 결과·통계 차트에서 조건을 걸고 메인(아카이브)으로 이동 */
+function applyFilter(f) {
+  Object.assign(state, EMPTY, f);
+  refresh();
+  if (location.hash !== "#archive") location.hash = "archive";
+  show("archive");
+}
+
+/* =====================================================================
+   8) 중국 참고 설화 — 정규화 · 모티프 매칭
+   ===================================================================== */
+const CHINA = CN_SOURCE.map((r, i) => {
+  const o = {};
+  for (const k in CHINA_FIELD_MAP) o[k] = r[CHINA_FIELD_MAP[k]] ?? "";
+  if (!Array.isArray(o.motif_tags)) o.motif_tags = String(o.motif_tags || "").split(/[,·/|]/).map(s => s.trim()).filter(Boolean);
+  if (o.id === "") o.id = "CN-" + (i + 1);
+  o._hay = [o.title, o.source, o.summary, o.content, o.motif_tags.join(" ")].join(" ").toLowerCase();
+  return o;
+});
+
+/* 모티프 개념 사전: 서로 다른 표현을 하나의 개념으로 묶어 비교합니다.
+   (실제 데이터에 맞춰 terms에 단어를 추가하면 매칭이 정교해집니다) */
+const MOTIF_CONCEPTS = [
+  { label: "인간 둔갑",  terms: ["인간 둔갑", "둔갑", "변신", "여인으로", "사람으로 변"], tagOnly: true },  // 한국 쪽은 등장 형태 태그로만 판정 ("변신 없이" 같은 부정 표현 오인 방지)
+  { label: "혼인·사랑",  terms: ["혼인", "사랑", "부부", "신랑", "장가", "아내"] },
+  { label: "보은",       terms: ["보은", "은혜", "은공", "보답"] },
+  { label: "대립·퇴치",  terms: ["대립", "퇴치", "복수", "원수", "징벌", "베어"] },
+  { label: "제물·희생",  terms: ["제물", "희생", "바치"] },
+  { label: "승천·용",    terms: ["이무기", "승천", "용이 되", "용소"] },
+  { label: "공존·수호",  terms: ["공존", "수호", "지키"] },
+  { label: "재물·보물",  terms: ["재물", "보물", "보배", "구슬", "금덩이"] },
+  { label: "유래",       terms: ["유래", "지명"] },
+  { label: "교훈",       terms: ["교훈"] },
+  { label: "풍자·탐욕",  terms: ["풍자", "탐욕", "욕심"] }
+];
+const koTagStr = t => [t.form, t.relation, t.nature, t.action].join(" ");
+const has = (str, terms) => terms.some(w => str.includes(w));
+
+/* 한국 설화 t 와 중국 설화 c 의 유사도: 분류 태그/모티프 태그 일치에 가중치
+   MIN_SCORE 미만(본문 단어가 한 번 스친 정도)은 결과에서 제외합니다. */
+const MIN_SCORE = 2;
+function motifScore(t, c) {
+  const kTag = koTagStr(t), kTxt = t.title + " " + t.summary;
+  const cTag = c.motif_tags.join(" "), cTxt = c.title + " " + c.summary;
+  let score = 0; const hits = [];
+  for (const m of MOTIF_CONCEPTS) {
+    const a = has(kTag, m.terms), b = !m.tagOnly && has(kTxt, m.terms), x = has(cTag, m.terms), y = has(cTxt, m.terms);
+    if ((a || b) && (x || y)) { score += 1 + (a ? 1 : 0) + (x ? 1 : 0); hits.push(m.label); }
+  }
+  for (const v of [t.form, t.relation, t.nature, t.action]) {
+    if (v && c.motif_tags.some(m => same(m, v)) && !hits.some(h => h.includes(v))) { score += 2; hits.push(v); }
+  }
+  return { score, hits };
+}
+const matchChina = t => CHINA.map(c => ({ c, ...motifScore(t, c) })).filter(x => x.score >= MIN_SCORE).sort((a, b) => b.score - a.score).slice(0, 3);
+const matchKorea = c => TALES.map(t => ({ t, ...motifScore(t, c) })).filter(x => x.score >= MIN_SCORE).sort((a, b) => b.score - a.score).slice(0, 3);
+
+const CN = "#A23E2A";
+const motifChip = (m, on) => `<span class="inline-flex px-2.5 py-1 rounded-full text-xs font-semibold ${on ? "bg-[#FBE6DE] text-[#A23E2A]" : "bg-[#F1F2ED] text-sub"}">${esc(m)}</span>`;
+const hitChips = hits => hits.map(h => `<span class="inline-flex px-2 py-0.5 rounded-md text-[11px] font-bold bg-[#FFF0A8] text-ink">${esc(h)}</span>`).join("");
+const isHit = (m, hits) => hits.some(h => { const con = MOTIF_CONCEPTS.find(x => x.label === h); return same(h, m) || (con && has(m, con.terms)); });
+
+/* =====================================================================
+   9) 상세 모달 — 한국 설화 상세 / 중국 설화 상세 / 나란히 비교
+   ===================================================================== */
+let lastFocus = null, backFn = null;
+function setWide(w) { $("#m-panel").classList.toggle("max-w-3xl", !w); $("#m-panel").classList.toggle("max-w-6xl", w); }
+function setBack(fn) { closeFn(); $("#m-scrap").classList.add("hidden"); backFn = fn; $("#m-back").classList.toggle("hidden", !fn); }
+function showModal() {
+  if ($("#modal").classList.contains("hidden")) {
+    $("#modal").classList.remove("hidden");
+    document.body.style.overflow = "hidden";
+  }
+  $("#m-body").scrollTop = 0;
+  $("#m-x").focus();
+}
+function closeModal() {
+  closeFn();
+  $("#modal").classList.add("hidden");
+  document.body.style.overflow = "";
+  lastFocus && lastFocus.focus();
+}
+const koTags = t => TAG_KEYS.map(([k, l]) => [l, k, t[k]])
+  .filter(x => x[2]).map(([l, k, v]) => `<span class="inline-flex items-center gap-1.5"><span class="text-xs text-sub">${l}</span>${tag(k, v)}</span>`).join("");
+
+function openModal(id, from) {
+  const t = TALES.find(x => String(x.id) === String(id)); if (!t) return;
+  if (from) lastFocus = from;
+  setWide(false); setBack(null);
+  $("#m-meta").innerHTML = `<span class="font-bold text-leaf-ink">설화 번호 ${esc(t.num)}</span> · ${hl(t.region || "지역 미상")}`;
+  $("#m-title").textContent = t.title;
+  $("#m-tags").innerHTML = koTags(t);
+  const ms_btn = $("#m-scrap");
+  ms_btn.classList.remove("hidden");
+  ms_btn.setAttribute("aria-pressed", scraps.has(t.id));
+  ms_btn.onclick = () => { toggleScrap(t.id); ms_btn.setAttribute("aria-pressed", scraps.has(t.id)); };
+  const ms = matchChina(t);
+  $("#m-body").innerHTML = `<div class="p-5 sm:p-7 space-y-7">
+    ${t.surveyor || t.teller ? `<p class="text-sm text-sub">${[t.surveyor && `조사자 ${hl(t.surveyor)}`, t.teller && `구연자 ${hl(t.teller)}`].filter(Boolean).join(" · ")}</p>` : ""}
+    ${[["AI 분석 근거 요약", t.summary], ["AI 분류 근거", t.reason]].filter(x => x[1]).map(([l, v]) => `<div class="rounded-xl bg-leaf-soft p-4 sm:p-5">
+      <p class="text-sm font-bold text-leaf-deep mb-1.5">${l}</p>
+      <p class="text-[15px] leading-relaxed">${hl(v)}</p>
+    </div>`).join("")}
+    <div>
+      <p class="text-sm font-bold text-sub mb-3">설화 원문</p>
+      <div class="font-serif text-[16px] sm:text-[17px] leading-[2] whitespace-pre-line max-w-[64ch]">${t.text ? rich(t) : "<span class='text-sub'>원문이 등록되지 않았습니다.</span>"}</div>
+    </div>
+    <section class="rounded-2xl border border-[#F2D9CF] bg-[#FFF8F5] p-4 sm:p-5">
+      <p class="text-sm font-bold" style="color:${CN}">참고: 유사 모티프 중국 뱀 설화 비교</p>
+      <p class="text-xs text-sub mt-0.5">이 설화의 분류 태그·핵심 키워드와 모티프가 겹치는 중국 설화를 자동으로 찾았습니다.</p>
+      ${ms.length ? `<div class="grid sm:grid-cols-2 md:grid-cols-3 gap-3 mt-4">${ms.map(({ c, hits }) => `
+        <div class="rounded-xl bg-white border border-[#F2D9CF] p-4 flex flex-col gap-2">
+          <p class="font-serif font-bold leading-snug">${esc(c.title)}</p>
+          <p class="text-xs text-sub">${esc(c.source)}</p>
+          <div class="flex flex-wrap items-center gap-1"><span class="text-[11px] text-sub mr-0.5">겹치는 모티프</span>${hitChips(hits)}</div>
+          <p class="clamp2 text-sm text-sub leading-relaxed">${esc(c.summary)}</p>
+          <button data-cmp="${esc(c.id)}" class="mt-auto min-h-[40px] rounded-full text-sm font-bold text-white hover:brightness-110" style="background:${CN}">나란히 비교하기</button>
+        </div>`).join("")}</div>`
+      : `<p class="mt-3 text-sm text-sub">겹치는 모티프의 중국 설화를 찾지 못했습니다. <a href="#china" class="underline" data-close-link>중국 참고 설화 전체 보기</a></p>`}
+    </section>
+  </div>`;
+  $("#m-body").querySelectorAll("[data-cmp]").forEach(b => b.onclick = () => openCompare(t, CHINA.find(c => c.id === b.dataset.cmp), () => openModal(t.id)));
+  $("#m-body").querySelectorAll("[data-close-link]").forEach(a => a.onclick = closeModal);
+  showModal();
+}
+
+function openChina(id, from) {
+  const c = CHINA.find(x => String(x.id) === String(id)); if (!c) return;
+  if (from) lastFocus = from;
+  setWide(false); setBack(null);
+  $("#m-meta").innerHTML = `<span class="font-bold" style="color:${CN}">중국 참고 설화 ${esc(c.id)}</span> · ${esc(c.source)}`;
+  $("#m-title").textContent = c.title;
+  $("#m-tags").innerHTML = `<span class="text-xs text-sub">핵심 모티프</span>` + c.motif_tags.map(m => motifChip(m, true)).join("");
+  const ms = matchKorea(c);
+  $("#m-body").innerHTML = `<div class="p-5 sm:p-7 space-y-7">
+    <div class="rounded-xl bg-[#FFF3EE] p-4 sm:p-5">
+      <p class="text-sm font-bold mb-1.5" style="color:${CN}">줄거리 및 특징 요약</p>
+      <p class="text-[15px] leading-relaxed">${esc(c.summary)}</p>
+    </div>
+    <div>
+      <p class="text-sm font-bold text-sub mb-3">원문 · 번역문</p>
+      <div class="font-serif text-[16px] sm:text-[17px] leading-[2] whitespace-pre-line max-w-[64ch]">${esc(c.content) || "<span class='text-sub'>원문이 등록되지 않았습니다.</span>"}</div>
+    </div>
+    <section class="rounded-2xl border border-line bg-paper p-4 sm:p-5">
+      <p class="text-sm font-bold text-leaf-ink">유사 모티프 한국 뱀 설화</p>
+      ${ms.length ? `<div class="grid sm:grid-cols-2 md:grid-cols-3 gap-3 mt-3">${ms.map(({ t, hits }) => `
+        <div class="rounded-xl bg-white border border-line p-4 flex flex-col gap-2">
+          <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-md bg-leaf text-ink text-xs font-bold">${esc(t.region || "지역 미상")}</span></div>
+          <p class="font-serif font-bold leading-snug">${esc(t.title)}</p>
+          <div class="flex flex-wrap items-center gap-1"><span class="text-[11px] text-sub mr-0.5">겹치는 모티프</span>${hitChips(hits)}</div>
+          <div class="mt-auto grid grid-cols-2 gap-1.5">
+            <button data-ko="${esc(t.id)}" class="min-h-[40px] rounded-full text-sm border border-line hover:border-leaf">상세 보기</button>
+            <button data-cmpk="${esc(t.id)}" class="min-h-[40px] rounded-full text-sm font-bold bg-leaf text-ink hover:brightness-105">비교하기</button>
+          </div>
+        </div>`).join("")}</div>`
+      : `<p class="mt-2 text-sm text-sub">겹치는 모티프의 한국 설화를 찾지 못했습니다.</p>`}
+    </section>
+  </div>`;
+  $("#m-body").querySelectorAll("[data-ko]").forEach(b => b.onclick = () => openModal(b.dataset.ko));
+  $("#m-body").querySelectorAll("[data-cmpk]").forEach(b => b.onclick = () => openCompare(TALES.find(t => String(t.id) === b.dataset.cmpk), c, () => openChina(c.id)));
+  showModal();
+}
+
+/* 나란히 비교: 같은 항목끼리 한 줄에 맞춰 배치 (모바일에서는 항목별로 한국→중국 순서로 쌓임) */
+function openCompare(t, c, back) {
+  if (!t || !c) return;
+  setWide(true); setBack(back);
+  const { hits } = motifScore(t, c);
+  const others = matchChina(t).map(x => x.c).filter(x => x.id !== c.id);
+  $("#m-meta").innerHTML = `<span class="font-bold text-ink">나란히 비교하기</span> · 한국 구비문학 ↔ 중국 문헌·구비`;
+  $("#m-title").innerHTML = `${esc(t.title)} <span class="text-sub font-normal">↔</span> ${esc(c.title)}`;
+  $("#m-tags").innerHTML = hits.length ? `<span class="text-xs text-sub">겹치는 모티프</span>${hitChips(hits)}` : `<span class="text-xs text-sub">겹치는 모티프 없음</span>`;
+  const KO = `<span class="inline-flex px-2 py-0.5 rounded-md bg-leaf text-ink text-[11px] font-bold">한국 구비문학</span>`;
+  const CNB = `<span class="inline-flex px-2 py-0.5 rounded-md text-white text-[11px] font-bold" style="background:${CN}">중국 문헌·구비</span>`;
+  const row = (label, ko, cn, cls = "") => `
+    <div class="px-5 sm:px-6 py-4 border-b border-line md:border-r border-l-4 border-l-leaf ${cls}"><div class="flex items-center gap-2 mb-2">${KO}<span class="text-xs font-bold text-sub">${label}</span></div>${ko}</div>
+    <div class="px-5 sm:px-6 py-4 border-b border-line border-l-4 bg-[#FFFBF9] ${cls}" style="border-left-color:${CN}"><div class="flex items-center gap-2 mb-2">${CNB}<span class="text-xs font-bold text-sub">${label}</span></div>${cn}</div>`;
+  $("#m-body").innerHTML = `
+    ${others.length ? `<div class="px-5 sm:px-6 py-3 border-b border-line bg-paper flex flex-wrap items-center gap-2 text-sm">
+      <span class="text-xs text-sub">다른 중국 설화와 비교</span>
+      ${others.map(o => `<button data-sw="${esc(o.id)}" class="min-h-[34px] px-3 rounded-full border border-line bg-white hover:border-[#A23E2A]">${esc(o.title)}</button>`).join("")}
+    </div>` : ""}
+    <div class="grid md:grid-cols-2">
+      ${row("제목", `<p class="font-serif font-bold text-xl leading-snug">${esc(t.title)}</p>`, `<p class="font-serif font-bold text-xl leading-snug">${esc(c.title)}</p>`)}
+      ${row("출전", `<p class="text-[15px]">한국구비문학대계 · 설화 번호 ${esc(t.num)} · ${esc(t.region || "지역 미상")}</p>`, `<p class="text-[15px]">${esc(c.source)}</p>`)}
+      ${row("분류 · 모티프", `<div class="flex flex-wrap gap-1.5">${TAG_KEYS.map(([k]) => tag(k, t[k])).join("")}</div>`, `<div class="flex flex-wrap gap-1.5">${c.motif_tags.map(m => motifChip(m, isHit(m, hits))).join("")}</div>`)}
+      ${row("줄거리 · 분석 요약", `<p class="text-[15px] leading-relaxed">${esc(t.summary)}</p>`, `<p class="text-[15px] leading-relaxed">${esc(c.summary)}</p>`)}
+      ${row("원문", `<div class="font-serif text-[16px] leading-[2] whitespace-pre-line">${t.text ? rich(t) : "원문이 등록되지 않았습니다"}</div>`, `<div class="font-serif text-[16px] leading-[2] whitespace-pre-line">${esc(c.content)}</div>`, "border-b-0")}
+    </div>`;
+  $("#m-body").querySelectorAll("[data-sw]").forEach(b => b.onclick = () => openCompare(t, CHINA.find(x => x.id === b.dataset.sw), back));
+  showModal();
+}
+$("#m-back").addEventListener("click", () => backFn && backFn());
+
+/* =====================================================================
+   10) 중국 참고 설화 모아보기 탭
+   ===================================================================== */
+const cstate = { q: "", motif: "" };
+const ALL_MOTIFS = [...new Set(CHINA.flatMap(c => c.motif_tags))];
+function renderChina() {
+  $("#c-motifs").innerHTML = ["", ...ALL_MOTIFS].map(m => `<button data-m="${esc(m)}" class="min-h-[36px] px-3 rounded-full text-sm border transition ${cstate.motif === m ? "text-white border-transparent" : "bg-white border-line hover:border-[#A23E2A]"}" ${cstate.motif === m ? `style="background:${CN}"` : ""}>${m ? esc(m) : "전체"}</button>`).join("");
+  $("#c-motifs").querySelectorAll("[data-m]").forEach(b => b.onclick = () => { cstate.motif = b.dataset.m; renderChina(); });
+  const words = cstate.q.toLowerCase().split(/\s+/).filter(Boolean);
+  const list = CHINA.filter(c => (!cstate.motif || c.motif_tags.includes(cstate.motif)) && words.every(w => c._hay.includes(w)));
+  $("#c-count").textContent = list.length;
+  $("#c-grid").innerHTML = list.length ? list.map(c => `
+    <button data-cn="${esc(c.id)}" class="text-left rounded-2xl bg-white border border-line p-5 hover:border-[#A23E2A] hover:shadow-md transition flex flex-col gap-3">
+      <span class="self-start px-2 py-0.5 rounded-md text-white text-xs font-bold max-w-full truncate" style="background:${CN}">${esc(c.source.split(/[,·]| 및 /)[0])}</span>
+      <h3 class="font-serif font-bold text-lg leading-snug">${esc(c.title)}</h3>
+      <div class="flex flex-wrap gap-1">${c.motif_tags.map(m => motifChip(m, m === cstate.motif)).join("")}</div>
+      <p class="clamp2 text-sm text-sub leading-relaxed">${esc(c.summary)}</p>
+      <p class="mt-auto text-xs text-sub">유사 한국 설화 ${matchKorea(c).length}편 · 상세 보기 →</p>
+    </button>`).join("")
+    : `<div class="col-span-full rounded-2xl border border-dashed border-line bg-white p-8 text-center text-sub">조건에 맞는 중국 설화가 없습니다.</div>`;
+  $("#c-grid").querySelectorAll("[data-cn]").forEach(b => b.onclick = () => openChina(b.dataset.cn, b));
+}
+$("#c-q").addEventListener("input", e => { cstate.q = e.target.value.trim(); renderChina(); });
+
+document.querySelectorAll("[data-close]").forEach(e => e.addEventListener("click", closeModal));
+document.addEventListener("keydown", e => { if (e.key !== "Escape" || $("#modal").classList.contains("hidden")) return; if (!$("#fn-pop").classList.contains("hidden")) closeFn(); else closeModal(); });
+$("#only").addEventListener("click", () => { state.scrap = state.scrap ? "" : "1"; refresh(); });
+$("#export").addEventListener("click", exportScraps);
+$("#m-body").addEventListener("scroll", closeFn);
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-fn]"), pop = $("#fn-pop");
+  if (!b) { if (!pop.contains(e.target)) closeFn(); return; }
+  pop.textContent = `각주 ${b.dataset.fn}\n${fnTale?.notes[b.dataset.fn] || "등록된 각주 내용이 없습니다."}`;
+  pop.classList.remove("hidden");
+  const r = b.getBoundingClientRect(), h = pop.offsetHeight;
+  pop.style.left = Math.max(10, Math.min(r.left - 20, innerWidth - 290)) + "px";
+  pop.style.top = (r.bottom + h + 8 > innerHeight ? Math.max(10, r.top - h - 8) : r.bottom + 8) + "px";
+});
+
+$("#q").addEventListener("input", e => { state.q = e.target.value.trim(); renderFilters(); renderGrid(); });
+$("#q").addEventListener("keydown", e => { if (e.key === "Escape" && e.target.value) { e.stopPropagation(); state.q = ""; e.target.value = ""; refresh(); } });
+$("#q-clear").addEventListener("click", () => { state.q = ""; $("#q").value = ""; refresh(); $("#q").focus(); });
+$("#reset").addEventListener("click", () => applyFilter({}));
+$("#sort").addEventListener("change", e => { sortBy = e.target.value; renderGrid(); });
+document.querySelectorAll(".view-btn").forEach(b => b.addEventListener("click", () => { viewMode = b.dataset.view; renderGrid(); }));
+
+/* 고정 패널이 헤더 아래에 붙도록 헤더 높이 측정 */
+const hdr = document.querySelector("header");
+const hdrRO = new ResizeObserver(() => document.documentElement.style.setProperty("--hh", hdr.offsetHeight + "px"));
+hdrRO.observe(hdr);
+
+/* 초기화 */
+function warn(msg) { const w = $("#data-warn"); w.innerHTML += `<p>${msg}</p>`; w.classList.remove("hidden"); }
+if (!CN_SOURCE.length) warn("<b>중국 참고 설화를 불러오지 못했습니다.</b> <code>data.js</code>의 <code>CHINA_TALES</code>를 확인해 주세요.");
+renderTest(); buildFilters(); renderChina(); show(location.hash.slice(1));
+$("#grid").innerHTML = `<p class="col-span-full text-center text-sub py-10">설화를 불러오는 중입니다.</p>`;
+fetch(DATA_URL, { cache: "no-cache" })
+  .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+  .then(json => { ingest(json); renderStats(); buildFilters(); refresh(); renderChina(); })
+  .catch(err => {
+    $("#grid").innerHTML = "";
+    warn(`<b>설화 데이터를 불러오지 못했습니다</b> (${esc(err.message)}). <code>data/tales_ready.json</code> 위치를 확인해 주세요. 파일을 더블클릭해 열면 불러올 수 없으니 GitHub Pages나 로컬 서버로 열어야 합니다.`);
+  });
+}
+</script>
+</body>
+</html>
