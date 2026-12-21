@@ -26,7 +26,7 @@ if (window.tailwind) tailwind.config = {
   *{min-width:0}
   body{background:#FAFBF7;color:#1E1E1E;font-family:Pretendard,system-ui,sans-serif;overflow-x:clip;word-break:keep-all;-webkit-font-smoothing:antialiased}
   .clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .fade-in{animation:fi .3s ease both}@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  .fade-in{animation:fi .25s ease both}@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
   .bar{transition:width .7s cubic-bezier(.2,.7,.2,1)}
   mark{background:#FFF0A8;color:inherit;border-radius:3px;padding:0 1px}
   strong.kw{font-weight:800;color:#2E4F0E;background:#EFF7E3;border-radius:3px;padding:0 2px}
@@ -39,8 +39,12 @@ if (window.tailwind) tailwind.config = {
   .scrap-btn{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid #E4E8DA;background:#fff;color:#5F6656;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
   .scrap-btn:hover{border-color:#9BCB5B;color:#3B6416}
   .scrap-btn.saved{background:#EFF7E3;border-color:#9BCB5B;color:#3B6416}
-  :focus-visible{outline:2px solid #9BCB5B;outline-offset:2px}
-  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  .tab-btn{flex:none;min-height:40px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:600;color:#5F6656;transition:background .2s,color .2s}
+  .tab-btn:hover{background:#F2F4EC;color:#1E1E1E}
+  .tab-btn[aria-current=page]{background:#9BCB5B;color:#1E1E1E}
+  .tab-sub{font-weight:500;font-size:13px;padding:0 11px}
+  .view-btn{color:#5F6656}
+  .view-btn[aria-pressed=true]{background:#EFF7E3;color:#3B6416;font-weight:600}
 </style>
 </head>
 <body class="min-h-screen">
@@ -52,19 +56,13 @@ if (window.tailwind) tailwind.config = {
       <span class="font-bold text-[15px] sm:text-base tracking-tight">한국 구비문학 속 <span class="text-leaf-ink">뱀 설화</span> 디지털 아카이브</span>
     </a>
     <nav class="flex gap-1 overflow-x-auto -mx-1 px-1" aria-label="주요 메뉴">
-      <button data-tab="archive" class="tab-btn">설화 아카이브</button>
-      <button data-tab="test" class="tab-btn">반려뱀 테스트</button>
-      <button data-tab="china" class="tab-btn tab-sub">중국 참고 설화</button>
-      <button data-tab="stats" class="tab-btn tab-sub">통계 자료</button>
+      <button type="button" data-tab="archive" class="tab-btn">설화 아카이브</button>
+      <button type="button" data-tab="test" class="tab-btn">반려뱀 테스트</button>
+      <button type="button" data-tab="china" class="tab-btn tab-sub">중국 참고 설화</button>
+      <button type="button" data-tab="stats" class="tab-btn tab-sub">통계 자료</button>
     </nav>
   </div>
 </header>
-<style>
-  .tab-btn{flex:none;min-height:40px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:600;color:#5F6656;transition:background .2s,color .2s}
-  .tab-btn:hover{background:#F2F4EC;color:#1E1E1E}
-  .tab-btn[aria-current=page]{background:#9BCB5B;color:#1E1E1E}
-  .tab-sub{font-weight:500;font-size:13px;padding:0 11px}
-</style>
 
 <main class="max-w-6xl mx-auto px-4 sm:px-6 pb-20">
 <div id="data-warn" class="hidden mt-6 rounded-xl border border-[#F2C9BF] bg-[#FFF4F1] px-4 py-3 text-sm text-[#8A2F1E]" role="alert"></div>
@@ -96,20 +94,17 @@ if (window.tailwind) tailwind.config = {
       <label class="relative block">
         <span class="sr-only">키워드 검색</span>
         <svg class="absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4A7A1C" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="q" type="search" autocomplete="off" placeholder="제목 · 원문 · 분류 근거 · 지역명 검색 (예: 승천, 은혜, 강원도, 현북면)" class="w-full h-14 pl-12 pr-12 rounded-xl border-2 border-line bg-paper text-[16px] sm:text-[17px] focus:outline-none focus:border-leaf focus:bg-white [&::-webkit-search-cancel-button]:hidden">
-        <button id="q-clear" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full grid place-items-center hover:bg-line" aria-label="검색어 지우기">
-          <svg width="16" height="16" viewBox="0 0 24 24" stroke="#5F6656" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
-        </button>
+        <input id="q" type="search" autocomplete="off" placeholder="제목 · 원문 · 조사자 · 구연자 · 지역명 검색" class="w-full h-14 pl-12 pr-12 rounded-xl border-2 border-line bg-paper text-[16px] sm:text-[17px] focus:outline-none focus:border-leaf focus:bg-white [&::-webkit-search-cancel-button]:hidden">
+        <button id="q-clear" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full grid place-items-center hover:bg-line" aria-label="검색어 지우기">✕</button>
       </label>
       <div id="suggest" class="flex flex-wrap items-center gap-1.5 -mt-1"></div>
       <div id="filter-groups" class="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-3"></div>
       <div class="flex flex-wrap items-center gap-x-3 gap-y-2 pt-3 border-t border-line">
-        <p class="text-[15px] grow" aria-live="polite">총 <b id="count" class="text-leaf-ink text-xl"></b>편의 설화가 검색되었습니다 <span id="count-total" class="text-sm text-sub"></span></p>
+        <p class="text-[15px] grow" aria-live="polite">총 <b id="count" class="text-leaf-ink text-xl">0</b>편의 설화가 검색되었습니다 <span id="count-total" class="text-sm text-sub"></span></p>
         <button id="scrap-filter" type="button" class="min-h-[40px] px-4 rounded-full border border-line bg-white text-sm font-semibold text-sub hover:border-leaf hover:text-leaf-ink">스크랩만 보기 (0)</button>
         <button id="scrap-export" type="button" class="min-h-[40px] px-4 rounded-full border border-line bg-white text-sm text-sub hover:border-leaf hover:text-leaf-ink">스크랩 JSON</button>
-        <button id="reset" type="button" class="min-h-[40px] px-4 rounded-full border border-line text-sm text-sub hover:border-leaf hover:text-leaf-ink inline-flex items-center gap-1.5">필터 초기화</button>
+        <button id="reset" type="button" class="min-h-[40px] px-4 rounded-full border border-line text-sm text-sub hover:border-leaf hover:text-leaf-ink">필터 초기화</button>
       </div>
-      <div id="active" class="flex flex-wrap items-center gap-1.5 -mt-1"></div>
     </div>
   </div>
 
@@ -123,14 +118,12 @@ if (window.tailwind) tailwind.config = {
       </select>
     </label>
     <div class="inline-flex rounded-lg border border-line bg-white p-1" role="group" aria-label="보기 방식">
-      <button data-view="grid" class="view-btn h-9 px-3 rounded-md text-sm inline-flex items-center gap-1.5">카드</button>
-      <button data-view="list" class="view-btn h-9 px-3 rounded-md text-sm inline-flex items-center gap-1.5">리스트</button>
+      <button type="button" data-view="grid" class="view-btn h-9 px-3 rounded-md text-sm" aria-pressed="true">카드</button>
+      <button type="button" data-view="list" class="view-btn h-9 px-3 rounded-md text-sm" aria-pressed="false">리스트</button>
     </div>
   </div>
-  <style>.view-btn{color:#5F6656}.view-btn[aria-pressed=true]{background:#EFF7E3;color:#3B6416;font-weight:600}</style>
 
   <div id="grid" class="grid gap-4 mt-4"></div>
-  <p class="text-xs text-sub mt-6">※ 한국 설화 데이터는 <code class="bg-white border border-line rounded px-1">data/tales_ready.json</code>에서 불러오며, 중국 참고 설화는 <code class="bg-white border border-line rounded px-1">data.js</code>의 <code class="bg-white border border-line rounded px-1">CHINA_TALES</code>를 사용합니다.</p>
 </section>
 
 <section id="view-test" class="view hidden fade-in"><div class="max-w-2xl mx-auto mt-8"><div id="test-root"></div></div></section>
@@ -151,9 +144,9 @@ if (window.tailwind) tailwind.config = {
     <p class="text-sub text-[15px] mt-1">한국 설화와 비교하기 위한 중국 문헌·구비 뱀 설화입니다.</p>
   </div>
   <div class="mt-5 rounded-2xl bg-white border border-line p-4 sm:p-5 space-y-3">
-    <input id="c-q" type="search" autocomplete="off" placeholder="제목 · 출전 · 요약 · 원문 검색 (예: 수신기, 백사)" class="w-full h-12 px-4 rounded-xl border border-line bg-paper text-base focus:outline-none focus:border-[#A23E2A] focus:bg-white">
+    <input id="c-q" type="search" autocomplete="off" placeholder="제목 · 출전 · 요약 · 원문 검색" class="w-full h-12 px-4 rounded-xl border border-line bg-paper text-base">
     <div class="flex flex-wrap items-center gap-1.5"><span class="text-xs text-sub mr-1">모티프</span><div id="c-motifs" class="contents"></div></div>
-    <p class="text-[15px] pt-2 border-t border-line">총 <b id="c-count" class="text-xl" style="color:#A23E2A"></b>편</p>
+    <p class="text-[15px] pt-2 border-t border-line">총 <b id="c-count" class="text-xl" style="color:#A23E2A">0</b>편</p>
   </div>
   <div id="c-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-5"></div>
 </section>
@@ -171,41 +164,131 @@ if (window.tailwind) tailwind.config = {
   <div id="m-panel" class="relative mx-auto my-3 sm:my-8 w-[calc(100%-20px)] max-w-3xl max-h-[calc(100vh-24px)] sm:max-h-[calc(100vh-64px)] flex flex-col rounded-2xl bg-white shadow-2xl overflow-hidden">
     <div class="flex items-start justify-between gap-3 p-5 sm:p-6 border-b border-line">
       <div>
-        <button id="m-back" class="hidden mb-2 min-h-[36px] px-3 -ml-1 rounded-full text-sm text-sub hover:bg-paper hover:text-ink">← 이전 화면으로</button>
         <p id="m-meta" class="text-sm text-sub"></p>
         <h3 id="m-title" class="font-serif font-bold text-[22px] sm:text-[28px] leading-tight mt-1.5"></h3>
-        <div id="m-tags" class="flex flex-wrap items-center gap-x-3 gap-y-2 mt-3"></div>
+        <div id="m-tags" class="flex flex-wrap items-center gap-x-2 gap-y-2 mt-3"></div>
       </div>
       <div class="flex items-center gap-2 shrink-0">
         <button id="m-scrap" type="button" class="scrap-btn hidden">스크랩</button>
-        <button id="m-x" data-close class="w-11 h-11 rounded-full hover:bg-paper grid place-items-center" aria-label="닫기">✕</button>
+        <button id="m-x" type="button" data-close class="w-11 h-11 rounded-full hover:bg-paper grid place-items-center" aria-label="닫기">✕</button>
       </div>
     </div>
     <div class="overflow-y-auto" id="m-body"></div>
     <div class="flex justify-end p-4 border-t border-line">
-      <button data-close class="min-h-[44px] px-6 rounded-full bg-leaf text-ink font-bold text-sm hover:brightness-105">닫기</button>
+      <button type="button" data-close class="min-h-[44px] px-6 rounded-full bg-leaf text-ink font-bold text-sm hover:brightness-105">닫기</button>
     </div>
   </div>
 </div>
 
 <script>
-const SCRAP_KEY = "snake_archive_scrap_v1";
-const KEYWORDS = ["구렁이", "구렝이", "구링이", "뱀", "이무기", "용", "지네", "두꺼비", "호랭이", "호랑이"];
-const CN_SOURCE = (typeof CHINA_TALES !== "undefined" && Array.isArray(CHINA_TALES)) ? CHINA_TALES : [];
-const CATEGORIES = [
-  { key: "form", label: "등장 형태", options: ["실제 동물", "인간 둔갑", "의인화"] },
-  { key: "relation", label: "인간과의 관계", options: ["협력", "대립", "보은", "공존"] },
-  { key: "nature", label: "서사의 성격", options: ["유래담", "교훈담", "풍자, 비판"] }
-];
-const SUGGEST_WORDS = ["업구렁이", "이무기", "승천", "은혜", "둔갑"];
-const TYPES = {
-  U: { name: "업구렁이", catch: "집안에 복을 부르는 터줏대감", group: "공존형 반려뱀", color: "#4A7A1C", bg: "#EFF7E3", tags: ["#느긋함", "#집지킴이", "#복덩이"], desc: "곳간 구석이나 대들보 위처럼 아늑한 자리를 좋아하는 느긋한 반려뱀이에요.", fit: "집에 있는 시간이 많고 일상을 소중히 여기는 집사", care: ["조용한 구석 자리를 마련해 주세요", "절대 내쫓지 마세요"], tale: "설화 속 업구렁이는 집의 재물과 복을 지키는 존재예요.", filter: { relation: "공존" } },
-  B: { name: "보은 구렁이", catch: "받은 사랑은 꼭 갚는 의리파", group: "보은형 반려뱀", color: "#A86A12", bg: "#FDF3DC", tags: ["#의리파", "#다정함", "#든든한_내편"], desc: "처음 만난 날과 작은 친절을 오래 기억하는 다정한 반려뱀이에요.", fit: "정이 많고 작은 친절을 자주 베푸는 집사", care: ["처음 만난 날을 기념해 주세요"], tale: "보은 설화에서 목숨을 구원받은 뱀은 훗날 은인을 돕습니다.", filter: { relation: "보은" } },
-  I: { name: "이무기", catch: "용을 꿈꾸는 대기만성형", group: "도전형 반려뱀", color: "#2F74A8", bg: "#E6F1FA", tags: ["#성장형", "#승천", "#인내"], desc: "오랜 수행 끝에 하늘을 꿈꾸는 반려뱀이에요.", fit: "목표가 크고 꾸준히 노력하는 집사", care: ["넓고 깊은 물가가 있는 집이 필요해요"], tale: "이무기 설화는 오랜 수행 끝에 용이 되려는 이야기예요.", filter: { q: "이무기" } },
-  D: { name: "독사", catch: "선을 지키는 까칠한 경비대장", group: "대립형 반려뱀", color: "#B54A43", bg: "#FBEAE7", tags: ["#원칙주의", "#경계선_확실", "#츤데레"], desc: "규칙과 경계선을 확실히 지키는 반려뱀이에요.", fit: "원칙이 분명하고 혼자만의 시간을 존중하는 집사", care: ["경계선 존중이 핵심이에요"], tale: "대립형 설화에서 뱀은 금기를 어긴 이를 시험하거나 맞섭니다.", filter: { relation: "대립" } }
-};
-const QUESTIONS = [
-  { q: "반려뱀을 데려온 첫날, 어디에 집을 꾸며 줄까요?", a: [["집 안 가장 아늑한 구석 자리", "U"], ["내 침대 옆", "B"], ["탁 트인 높은 창가", "I"], ["잠금장치 달린 공간", "D"]] },
-  { q: "반려뱀 이름을 짓는다면?", a: [["복덩이", "U"], ["단짝", "B"], ["용이", "I"], ["흑요", "D"]] },
-  { q: "주말에 반려뱀과 보내는 시간은?", a: [["집에서 같이 뒹굴뒹굴", "U"], ["동네 산책", "B"], ["산 넘고 물 건너 모험", "I"], ["각자 조용히 시간 보내기", "D"]] },
-  { q: "반려뱀에게 딱 하나 바란다면?", a: [["우리 집을 지켜 주기", "U"], ["내 마음을 알아주는 단짝", "B"], ["함께 쑥
+(function () {
+  const SCRAP_KEY = "snake_archive_scrap_v1";
+  const KEYWORDS = ["구렁이", "구렝이", "구링이", "뱀", "이무기", "용", "지네", "두꺼비", "호랭이", "호랑이"];
+  const CATEGORIES = [
+    { key: "form", label: "등장 형태", options: ["실제 동물", "인간 둔갑", "의인화"] },
+    { key: "relation", label: "인간과의 관계", options: ["협력", "대립", "보은", "공존"] },
+    { key: "nature", label: "서사의 성격", options: ["유래담", "교훈담", "풍자, 비판"] }
+  ];
+  const SUGGEST_WORDS = ["업구렁이", "이무기", "승천", "은혜", "둔갑"];
+  const TYPES = {
+    U: { name: "업구렁이", catch: "집안에 복을 부르는 터줏대감", color: "#4A7A1C", desc: "곳간 구석이나 대들보 위처럼 아늑한 자리를 좋아하는 느긋한 반려뱀이에요.", filter: { relation: "공존" } },
+    B: { name: "보은 구렁이", catch: "받은 사랑은 꼭 갚는 의리파", color: "#A86A12", desc: "처음 만난 날과 작은 친절을 오래 기억하는 다정한 반려뱀이에요.", filter: { relation: "보은" } },
+    I: { name: "이무기", catch: "용을 꿈꾸는 대기만성형", color: "#2F74A8", desc: "오랜 수행 끝에 하늘을 꿈꾸는 반려뱀이에요.", filter: { q: "이무기" } },
+    D: { name: "독사", catch: "선을 지키는 까칠한 경비대장", color: "#B54A43", desc: "규칙과 경계선을 확실히 지키는 반려뱀이에요.", filter: { relation: "대립" } }
+  };
+  const QUESTIONS = [
+    { q: "반려뱀을 데려온 첫날, 어디에 집을 꾸며 줄까요?", a: [["집 안 가장 아늑한 구석 자리", "U"], ["내 침대 옆", "B"], ["탁 트인 높은 창가", "I"], ["잠금장치 달린 공간", "D"]] },
+    { q: "반려뱀 이름을 짓는다면?", a: [["복덩이", "U"], ["단짝", "B"], ["용이", "I"], ["흑요", "D"]] },
+    { q: "주말에 반려뱀과 보내는 시간은?", a: [["집에서 같이 뒹굴뒹굴", "U"], ["동네 산책", "B"], ["산 넘고 물 건너 모험", "I"], ["각자 조용히 시간 보내기", "D"]] },
+    { q: "반려뱀에게 딱 하나 바란다면?", a: [["우리 집을 지켜 주기", "U"], ["내 마음을 알아주는 단짝", "B"], ["함께 쑥쑥 성장하기", "I"], ["낯선 사람 경계하기", "D"]] },
+    { q: "밤새 집 안을 헤집어 놓았어요!", a: [["복 들어올 자리 만드는 중", "U"], ["이유를 천천히 살펴본다", "B"], ["더 넓은 집을 알아본다", "I"], ["규칙을 다시 정한다", "D"]] },
+    { q: "친구가 '뱀을 왜 키워?'라고 묻는다면?", a: [["우리 집 복덩이거든", "U"], ["의리 있는 애가 없어", "B"], ["언젠가 용이 될 애야", "I"], ["매력이 있거든", "D"]] }
+  ];
+
+  const $ = s => document.querySelector(s);
+  const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const norm = v => String(v ?? "").replace(/[\s,·・/]/g, "");
+  const same = (a, b) => norm(a) === norm(b);
+  const pick = (obj, keys) => {
+    for (const k of keys) {
+      const val = obj && obj[k];
+      if (Array.isArray(val) && val.length) return val.join(", ");
+      if (val !== undefined && val !== null && String(val).trim() !== "") return String(val).trim();
+    }
+    return "";
+  };
+
+  let TALES = [], PROVINCES = [], DISTRICTS = {}, FILTER_GROUPS = [];
+  let scrappedIds = new Set();
+  try { scrappedIds = new Set(JSON.parse(localStorage.getItem(SCRAP_KEY) || "[]")); } catch (_) {}
+  let onlyScrapped = false;
+  const EMPTY = { q: "", form: "", relation: "", nature: "", province: "", district: "" };
+  const state = Object.assign({}, EMPTY);
+  let sortBy = "id", viewMode = "grid", step = -1, answers = [], currentModalTaleId = null;
+
+  function normalizeTales(rawList) {
+    const arr = Array.isArray(rawList) ? rawList : (rawList && Array.isArray(rawList.tales) ? rawList.tales : []);
+    return arr.map((r, i) => {
+      const rec = r && typeof r === "object" ? r : {};
+      const id = pick(rec, ["id", "seq_no", "번호", "설화번호"]) || String(i + 1);
+      const title = pick(rec, ["title", "제목", "설화명", "tale_title", "명칭"]) || ("설화 #" + id);
+      let prov = pick(rec, ["광역_지역", "province", "시도", "도"]);
+      let dist = pick(rec, ["세부_지역", "district", "시군구", "읍면동"]);
+      if (!prov) {
+        const reg = pick(rec, ["region", "지역", "채록지"]);
+        if (reg) { const parts = reg.split(/\s+/); prov = parts[0] || ""; if (!dist) dist = parts.slice(1).join(" "); }
+      }
+      const form = pick(rec, ["form", "등장_형태", "등장형태"]);
+      const relation = pick(rec, ["relation", "인간과의_관계", "관계"]);
+      const nature = pick(rec, ["nature", "서사의_성격", "성격"]);
+      const action = pick(rec, ["action", "행동_유형", "행동"]);
+      const collector = pick(rec, ["조사자", "collector", "채록자"]);
+      const narrator = pick(rec, ["구연자", "narrator", "제보자"]);
+      const summary = pick(rec, ["summary", "요약", "분석_요약", "줄거리"]);
+      const rawBody = pick(rec, ["body_for_web", "원문_정리본", "text", "원문"]);
+      const notes = Array.isArray(rec.footnotes) ? rec.footnotes : [];
+      const region = [prov, dist].filter(Boolean).join(" · ");
+      const _hay = [title, rawBody, summary, prov, dist, collector, narrator, form, relation, nature].join(" ").toLowerCase();
+      return { id, title, province: prov, district: dist, region, form, relation, nature, action, collector, narrator, summary, body_for_web: rawBody, footnotes: notes, _hay };
+    });
+  }
+
+  function showWarn(msg) {
+    const el = $("#data-warn");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove("hidden");
+  }
+
+  function saveScraps() {
+    try { localStorage.setItem(SCRAP_KEY, JSON.stringify([...scrappedIds])); } catch (_) {}
+    $("#scrap-filter").textContent = "스크랩만 보기 (" + scrappedIds.size + ")";
+    $("#scrap-filter").classList.toggle("bg-leaf-soft", onlyScrapped);
+    $("#scrap-filter").classList.toggle("border-leaf", onlyScrapped);
+  }
+  function toggleScrap(id) {
+    const key = String(id);
+    if (scrappedIds.has(key)) scrappedIds.delete(key); else scrappedIds.add(key);
+    saveScraps(); renderGrid(); syncModalScrap(key);
+  }
+  function syncModalScrap(id) {
+    const btn = $("#m-scrap");
+    if (!currentModalTaleId || String(currentModalTaleId) !== String(id)) return;
+    const saved = scrappedIds.has(String(id));
+    btn.textContent = saved ? "스크랩됨" : "스크랩";
+    btn.classList.toggle("saved", saved);
+  }
+
+  function formatStoryBody(tale) {
+    const raw = tale.body_for_web || "";
+    if (!raw) return "<span class='text-sub'>원문이 등록되지 않았습니다.</span>";
+    const noteMap = new Map((tale.footnotes || []).map(n => [String(n && n.num), n && n.text]));
+    const tokens = [];
+    let html = esc(raw).replace(/\[\[fn:(\d+)\]\]/g, (_, num) => {
+      const idx = tokens.length;
+      tokens.push({ num, text: noteMap.get(String(num)) || "각주 내용이 없습니다." });
+      return "@@FN_" + idx + "@@";
+    });
+    const kwRe = new RegExp("(" + KEYWORDS.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "g");
+    html = html.replace(kwRe, '<strong class="kw">$1</strong>');
+    const words = state.q.split(/\s+/).filter
