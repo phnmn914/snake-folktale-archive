@@ -25,6 +25,7 @@ if (window.tailwind) tailwind.config = {
   :root{color-scheme:light}
   *{min-width:0}
   body{background:#FAFBF7;color:#1E1E1E;font-family:Pretendard,system-ui,sans-serif;overflow-x:clip;word-break:keep-all;-webkit-font-smoothing:antialiased}
+  .clamp1{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
   .clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .fade-in{animation:fi .25s ease both}@keyframes fi{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
   .bar{transition:width .7s cubic-bezier(.2,.7,.2,1)}
@@ -191,10 +192,42 @@ if (window.tailwind) tailwind.config = {
   ];
   const SUGGEST_WORDS = ["업구렁이", "이무기", "승천", "은혜", "둔갑"];
   const TYPES = {
-    U: { name: "업구렁이", catch: "집안에 복을 부르는 터줏대감", color: "#4A7A1C", desc: "곳간 구석이나 대들보 위처럼 아늑한 자리를 좋아하는 느긋한 반려뱀이에요.", filter: { relation: "공존" } },
-    B: { name: "보은 구렁이", catch: "받은 사랑은 꼭 갚는 의리파", color: "#A86A12", desc: "처음 만난 날과 작은 친절을 오래 기억하는 다정한 반려뱀이에요.", filter: { relation: "보은" } },
-    I: { name: "이무기", catch: "용을 꿈꾸는 대기만성형", color: "#2F74A8", desc: "오랜 수행 끝에 하늘을 꿈꾸는 반려뱀이에요.", filter: { q: "이무기" } },
-    D: { name: "독사", catch: "선을 지키는 까칠한 경비대장", color: "#B54A43", desc: "규칙과 경계선을 확실히 지키는 반려뱀이에요.", filter: { relation: "대립" } }
+    U: {
+      name: "업구렁이",
+      catch: "집안에 복을 부르는 터줏대감",
+      color: "#4A7A1C",
+      desc: "곳간 구석이나 대들보 위처럼 아늑한 자리를 좋아하는 느긋한 반려뱀이에요.",
+      detail: "급하게 나서기보다 집 안의 기운과 생활 리듬을 조용히 지키는 편입니다. 함께 있으면 공간이 안정되고 오래된 물건이나 가족의 기억을 소중히 여깁니다.",
+      traits: ["공존 지향", "높은 생활 안정감", "과묵한 수호자"],
+      filter: { relation: "공존" }
+    },
+    B: {
+      name: "보은 구렁이",
+      catch: "받은 사랑은 꼭 갚는 의리파",
+      color: "#A86A12",
+      desc: "처음 만난 날과 작은 친절을 오래 기억하는 다정한 반려뱀이에요.",
+      detail: "한 번 마음을 연 사람에게는 끝까지 책임을 다하려 합니다. 관계의 온도를 세심하게 살피며, 위기 상황에서 가장 먼저 움직이는 든든한 편이 됩니다.",
+      traits: ["보은 서사", "강한 유대감", "정서적 몰입"],
+      filter: { relation: "보은" }
+    },
+    I: {
+      name: "이무기",
+      catch: "용을 꿈꾸는 대기만성형",
+      color: "#2F74A8",
+      desc: "오랜 수행 끝에 하늘을 꿈꾸는 반려뱀이에요.",
+      detail: "당장의 결과보다 성장의 서사를 중시합니다. 환경이 갖춰지면 단숨에 판을 바꾸는 잠재력이 크고, 목표를 향한 집념이 깊습니다.",
+      traits: ["성장·승천 모티프", "장기전 강자", "상징적 카리스마"],
+      filter: { q: "이무기" }
+    },
+    D: {
+      name: "독사",
+      catch: "선을 지키는 까칠한 경비대장",
+      color: "#B54A43",
+      desc: "규칙과 경계선을 확실히 지키는 반려뱀이에요.",
+      detail: "애매한 타협보다 분명한 기준을 선호합니다. 외부의 침입이나 불필요한 간섭을 막아 내는 방어력이 뛰어나며, 익숙해지면 가장 솔직한 반응을 보입니다.",
+      traits: ["대립·경계 서사", "명확한 기준", "높은 경계심"],
+      filter: { relation: "대립" }
+    }
   };
   const QUESTIONS = [
     { q: "반려뱀을 데려온 첫날, 어디에 집을 꾸며 줄까요?", a: [["집 안 가장 아늑한 구석 자리", "U"], ["내 침대 옆", "B"], ["탁 트인 높은 창가", "I"], ["잠금장치 달린 공간", "D"]] },
@@ -218,6 +251,16 @@ if (window.tailwind) tailwind.config = {
     return "";
   };
   const cleanProv = p => String(p || "").replace(/^\d+/, "").trim();
+  const formatAiReason = rec => {
+    const direct = pick(rec, ["AI_분류_근거", "분류_근거", "ai_reason", "classification_reason", "근거", "분류_사유"]);
+    if (direct) return direct;
+    const obj = rec && (rec.ai_classification || rec.분류_상세 || rec.reasons);
+    if (obj && typeof obj === "object") {
+      const parts = Object.entries(obj).map(([k, v]) => v ? k + ": " + (Array.isArray(v) ? v.join(", ") : String(v)) : "").filter(Boolean);
+      if (parts.length) return parts.join(" · ");
+    }
+    return "";
+  };
 
   let TALES = [], CHINA = [], PROVINCES = [], DISTRICTS = {}, FILTER_GROUPS = [];
   let scrappedIds = new Set();
@@ -239,9 +282,9 @@ if (window.tailwind) tailwind.config = {
     const arr = Array.isArray(rawList) ? rawList : (rawList && Array.isArray(rawList.tales) ? rawList.tales : []);
     return arr.map((r, i) => {
       const rec = r && typeof r === "object" ? r : {};
-      const id = pick(rec, ["ID", "id", "seq_no", "번호", "설화번호"]) || String(i + 1);
+      const id = pick(rec, ["ID", "id", "seq_no", "번호"]) || String(i + 1);
       const taleNo = pick(rec, ["설화번호", "seq_no"]);
-      const title = pick(rec, ["title", "제목", "설화명", "tale_title", "명칭"]) || (taleNo ? taleNo : "설화 #" + id);
+      const title = pick(rec, ["제목", "title", "설화명", "tale_title", "명칭"]) || taleNo || ("설화 #" + id);
       let prov = cleanProv(pick(rec, ["폴더_지역명", "광역_지역", "province", "시도", "도"]));
       let dist = pick(rec, ["세부_지역", "district", "시군구", "읍면동"]);
       if (!prov) {
@@ -255,11 +298,12 @@ if (window.tailwind) tailwind.config = {
       const collector = pick(rec, ["조사자", "collector", "채록자"]);
       const narrator = pick(rec, ["구연자", "narrator", "제보자"]);
       const summary = pick(rec, ["summary", "요약", "분석_요약", "줄거리"]);
+      const aiReason = formatAiReason(rec);
       const rawBody = pick(rec, ["body_for_web", "원문_정리본", "text", "원문", "본문"]);
       const notes = Array.isArray(rec.footnotes) ? rec.footnotes : (Array.isArray(rec.각주) ? rec.각주 : []);
       const region = [prov, dist].filter(Boolean).join(" · ");
-      const _hay = [id, taleNo, title, rawBody, summary, prov, dist, collector, narrator, form, relation, nature].join(" ").toLowerCase();
-      return { id, taleNo, title, province: prov, district: dist, region, form, relation, nature, action, collector, narrator, summary, body_for_web: rawBody, footnotes: notes, _hay };
+      const _hay = [id, taleNo, title, rawBody, summary, aiReason, prov, dist, collector, narrator, form, relation, nature].join(" ").toLowerCase();
+      return { id, taleNo, title, province: prov, district: dist, region, form, relation, nature, action, collector, narrator, summary, aiReason, body_for_web: rawBody, footnotes: notes, _hay };
     });
   }
 
@@ -372,7 +416,9 @@ if (window.tailwind) tailwind.config = {
   function cardHTML(t) {
     const saved = scrappedIds.has(String(t.id));
     const badge = '<span class="shrink-0 px-2 py-0.5 rounded-md bg-leaf text-ink text-xs font-bold">' + hl(t.region || "지역 미상") + '</span>';
-    const metaParts = [t.collector ? "조사자 " + t.collector : "", t.narrator ? "구연자 " + t.narrator : ""].filter(Boolean);
+    const metaParts = [t.taleNo && t.taleNo !== t.title ? t.taleNo : "", t.collector ? "조사자 " + t.collector : "", t.narrator ? "구연자 " + t.narrator : ""].filter(Boolean);
+    const shortSummary = t.summary ? String(t.summary).replace(/\s+/g, " ").trim() : "";
+    const shortReason = t.aiReason ? String(t.aiReason).replace(/\s+/g, " ").trim() : "";
     return (
       '<article class="rounded-2xl bg-white border border-line p-5 hover:border-leaf hover:shadow-md transition flex flex-col gap-3">' +
         '<div class="flex items-center justify-between gap-2">' +
@@ -383,7 +429,8 @@ if (window.tailwind) tailwind.config = {
           '<h3 class="font-serif font-bold text-lg leading-snug">' + hl(t.title) + '</h3>' +
           '<div class="flex flex-wrap gap-1.5">' + CATEGORIES.map(c => tag(c.key, t[c.key])).join("") + tag("action", t.action) + '</div>' +
           (metaParts.length ? '<p class="text-xs text-sub">' + esc(metaParts.join(" · ")) + '</p>' : "") +
-          (t.summary ? '<p class="clamp2 text-sm text-sub leading-relaxed">' + hl(t.summary) + '</p>' : "") +
+          (shortSummary ? '<p class="clamp2 text-sm text-sub leading-relaxed">' + hl(shortSummary) + '</p>' : "") +
+          (shortReason ? '<p class="clamp1 text-xs text-leaf-deep bg-leaf-soft/70 rounded-lg px-2.5 py-1.5">AI 분류 근거: ' + hl(shortReason) + '</p>' : "") +
         '</button>' +
       '</article>'
     );
@@ -427,9 +474,43 @@ if (window.tailwind) tailwind.config = {
     if (step >= QUESTIONS.length) {
       const score = { U: 0, B: 0, I: 0, D: 0 };
       answers.forEach((ai, qi) => score[QUESTIONS[qi].a[ai][1]]++);
-      const key = Object.keys(score).sort((a, b) => score[b] - score[a])[0];
+      const ordered = Object.keys(score).sort((a, b) => score[b] - score[a]);
+      const key = ordered[0];
       const T = TYPES[key];
-      root.innerHTML = '<div class="rounded-2xl bg-white border border-line p-8 text-center space-y-4"><p class="text-sm font-semibold" style="color:' + T.color + '">' + T.catch + '</p><h2 class="text-3xl font-extrabold">' + T.name + '</h2><p class="text-sub">' + T.desc + '</p><div class="flex justify-center gap-2"><button type="button" id="go-archive" class="min-h-[46px] px-6 rounded-full font-bold text-white" style="background:' + T.color + '">이 유형 설화 보러가기</button><button type="button" id="retry" class="min-h-[46px] px-6 rounded-full border border-line">다시 하기</button></div></div>';
+      const matchedTales = TALES.filter(t => matches(t, Object.assign({}, EMPTY, T.filter))).slice(0, 3);
+      root.innerHTML =
+        '<div class="rounded-2xl bg-white border border-line p-6 sm:p-8 space-y-6 text-left">' +
+          '<div class="text-center space-y-2 pb-5 border-b border-line">' +
+            '<p class="text-sm font-semibold" style="color:' + T.color + '">' + esc(T.catch) + '</p>' +
+            '<h2 class="text-3xl font-extrabold">' + esc(T.name) + '</h2>' +
+            '<p class="text-sub leading-relaxed">' + esc(T.desc) + '</p>' +
+            '<div class="flex flex-wrap justify-center gap-1.5 pt-2">' +
+              T.traits.map(tr => '<span class="px-3 py-1 rounded-full text-xs font-semibold bg-paper border border-line">' + esc(tr) + '</span>').join("") +
+            '</div>' +
+          '</div>' +
+          '<div class="rounded-xl bg-paper border border-line p-5 space-y-2">' +
+            '<h3 class="font-bold text-base">상세 성향 풀이</h3>' +
+            '<p class="text-sm sm:text-[15px] text-sub leading-relaxed">' + esc(T.detail) + '</p>' +
+          '</div>' +
+          '<div class="space-y-2.5">' +
+            '<h3 class="font-bold text-base">유형별 응답 점수</h3>' +
+            ordered.map(k => {
+              const item = TYPES[k];
+              const pct = Math.round((score[k] / QUESTIONS.length) * 100);
+              return '<div><div class="flex justify-between text-sm mb-1"><span>' + esc(item.name) + '</span><span>' + score[k] + '점 (' + pct + '%)</span></div><div class="h-2 rounded-full bg-[#F1F2ED] overflow-hidden"><div class="h-full rounded-full" style="width:' + pct + '%;background:' + item.color + '"></div></div></div>';
+            }).join("") +
+          '</div>' +
+          (matchedTales.length
+            ? '<div class="space-y-2.5"><h3 class="font-bold text-base">함께 읽어볼 관련 설화</h3><div class="grid gap-2">' +
+                matchedTales.map(t => '<button type="button" data-open-tale="' + esc(t.id) + '" class="w-full text-left rounded-xl border border-line p-3.5 hover:border-leaf bg-paper flex items-center justify-between gap-3"><div><p class="text-xs text-sub">' + esc(t.region || "지역 미상") + ' · ' + esc(t.id) + '</p><p class="font-serif font-bold text-sm sm:text-base">' + esc(t.title) + '</p></div><span class="text-xs font-semibold text-leaf-ink shrink-0">원문 보기 →</span></button>').join("") +
+              '</div></div>'
+            : "") +
+          '<div class="flex flex-wrap justify-center gap-2 pt-2">' +
+            '<button type="button" id="go-archive" class="min-h-[46px] px-6 rounded-full font-bold text-white" style="background:' + T.color + '">이 유형 설화 전체 보기</button>' +
+            '<button type="button" id="retry" class="min-h-[46px] px-6 rounded-full border border-line">다시 하기</button>' +
+          '</div>' +
+        '</div>';
+      root.querySelectorAll("[data-open-tale]").forEach(b => b.onclick = () => openModal(b.dataset.openTale));
       $("#go-archive").onclick = () => { Object.assign(state, EMPTY, T.filter); refresh(); location.hash = "archive"; showView("archive"); };
       $("#retry").onclick = () => { step = 0; answers = []; renderTest(); };
       return;
@@ -465,12 +546,13 @@ if (window.tailwind) tailwind.config = {
     closeInlinePopover();
     currentModalTaleId = t.id;
     $("#m-scrap").classList.remove("hidden"); syncModalScrap(t.id);
-    const meta = [t.region || "지역 미상", t.collector ? "조사자: " + t.collector : "", t.narrator ? "구연자: " + t.narrator : ""].filter(Boolean).join(" · ");
+    const meta = [t.region || "지역 미상", t.taleNo || "", t.collector ? "조사자: " + t.collector : "", t.narrator ? "구연자: " + t.narrator : ""].filter(Boolean).join(" · ");
     $("#m-meta").innerHTML = '<span class="font-bold text-leaf-ink">' + esc(t.id) + '</span> · ' + hl(meta);
     $("#m-title").textContent = t.title;
     $("#m-tags").innerHTML = CATEGORIES.map(c => tag(c.key, t[c.key])).join("") + tag("action", t.action);
-    $("#m-body").innerHTML = '<div class="p-5 sm:p-7 space-y-6">' +
+    $("#m-body").innerHTML = '<div class="p-5 sm:p-7 space-y-5">' +
       (t.summary ? '<div class="rounded-xl bg-leaf-soft p-4"><p class="text-sm font-bold text-leaf-deep mb-1">요약</p><p class="text-[15px] leading-relaxed">' + hl(t.summary) + '</p></div>' : "") +
+      (t.aiReason ? '<div class="rounded-xl bg-paper border border-line p-4"><p class="text-sm font-bold text-ink mb-1">AI 분류 근거</p><p class="text-[14px] text-sub leading-relaxed whitespace-pre-line">' + hl(t.aiReason) + '</p></div>' : "") +
       '<div><p class="text-sm font-bold text-sub mb-3">설화 원문 (각주 번호를 누르면 바로 옆에 설명이 열립니다)</p><div class="font-serif text-[16px] sm:text-[17px] leading-[2.1] whitespace-pre-line">' + formatStoryBody(t) + '</div></div></div>';
     $("#modal").classList.remove("hidden"); document.body.style.overflow = "hidden";
   }
