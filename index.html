@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700;900&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.16"></script>
 <!-- 설화 데이터: 한국 설화: ./data/tales_ready.json (fetch) / 중국 참고 설화: data.js (CHINA_TALES) -->
 <script src="data.js"></script>
@@ -35,6 +35,7 @@ if (window.tailwind) tailwind.config = {
   @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
   .scrap{width:40px;height:40px;flex:none;border-radius:999px;border:1px solid #E4E8DA;background:#fff;color:#B9BFAE;font-size:19px;line-height:1}
   .scrap[aria-pressed=true]{background:#FDF3DC;border-color:#EBD08F;color:#C98A06}
+  .kw{font-weight:900;color:#2F5410}
   .fn{display:inline-block;min-width:20px;padding:0 5px;margin:0 2px;vertical-align:super;border-radius:999px;background:#EFF7E3;color:#3B6416;font:700 11px/18px Pretendard,sans-serif}
   .opt[aria-pressed=true]{background:#FDF3DC;border-color:#EBD08F;font-weight:600}
 </style>
@@ -329,7 +330,7 @@ function reader(r) {
 function parseNotes(v) {
   const out = {}; let last = null;
   const put = (x, i) => {
-    const s = String(x).trim(), m = s.match(/^(?:\[\[fn:\s*(\d+)\s*\]\]|\((\d+)\)|\[(\d+)\]|(\d{1,3})[).:])\s*/);
+    const s = String(x).trim(), m = s.match(/^(?:\[\[fn:\s*(\d+)\s*\]\]|\((\d+)\)|\[(\d+)\]|(?:주\s*)?(\d{1,3})[\]).:])\s*/);
     const n = m ? +(m[1] || m[2] || m[3] || m[4]) : i;
     if (n != null) { out[n] = m ? s.slice(m[0].length) : s; last = n; }
     else if (last != null) out[last] += " " + s;
@@ -347,6 +348,26 @@ function parseNotes(v) {
   }
   return out;
 }
+/* 조사자·제보자 칸에 본문이 섞인 데이터는 이름·성별·나이까지만 표시 */
+function person(v) {
+  if (v.length <= 40) return v;
+  const m = v.match(/^[\s\S]{0,100}?[남여](?:자|성)?[^가-힣\d]{0,4}\d{1,3}(?:\s*세)?/);
+  return m ? m[0] : v.slice(0, 40).trim() + "…";
+}
+/* 원문 아래에 붙은 각주를 본문에서 떼어 [본문, {번호: 내용}]으로 반환 */
+function splitNotes(text) {
+  const s = String(text).replace(/\r\n?/g, "\n"), seen = new Set();
+  const all = [...s.matchAll(/\[\[fn:\s*(\d{1,3})\s*\]\]|\((\d{1,3})\)|^[ \t]*(?:주[ \t]*)?\[?(\d{1,3})[\]).](?=[ \t])/gm)];
+  const num = m => +(m[1] || m[2] || m[3]);
+  for (let i = 0; i < all.length; i++) {
+    const m = all[i], lineStart = !s.slice(s.lastIndexOf("\n", m.index - 1) + 1, m.index).trim();
+    if (seen.has(num(m)) && (lineStart || (m.index > s.length * 0.4 && all.slice(i).every(x => seen.has(num(x))))))
+      return [s.slice(0, m.index).replace(/\n[ \t]*(?:[-—_=*]{3,}|[\[<【(]?\s*(?:각주|주석|주)\s*[\]>】)]?\s*:?)\s*$/, "").trim(), parseNotes(s.slice(m.index))];
+    if (!m[3]) seen.add(num(m));
+  }
+  return [s, {}];
+}
+const lines = v => [v].flat().map(flat).join("\n").trim();
 function ingest(json) {
   const rows = Array.isArray(json) ? json : Object.values(json || {}).find(Array.isArray) || [];
   if (!rows.length) throw new Error("JSON에서 설화 배열을 찾지 못했습니다");
@@ -354,6 +375,11 @@ function ingest(json) {
   TALES = rows.map((r, i) => {
     const get = reader(r), o = { raw: r };
     for (const k in KEYS) o[k] = k === "notes" ? parseNotes(get(KEYS[k])) : k === "text" ? [get(KEYS[k])].flat().map(flat).join("\n").trim() : flat(get(KEYS[k]));
+    o.surveyor = person(o.surveyor);
+    o.teller = person(o.teller);
+    const [body, found] = splitNotes(o.text);
+    o.text = body;
+    o.notes = Object.assign({}, splitNotes(lines(get(["원문"])))[1], splitNotes(lines(get(["body_for_web"])))[1], found, o.notes);
     o.province = o.province.replace(/^[\d._\-\s]+/, "");
     o.id = o.id || [o.province, o.district, o.num].filter(Boolean).join("-") || String(i + 1);
     if (seen.has(o.id)) o.id += "#" + i;
@@ -389,7 +415,7 @@ function exportScraps() {
 }
 
 /* 원문: 키워드 볼드 + 인라인 각주. '용'·'지네'는 '사용', '좋아지네' 같은 단어를 피하도록 앞뒤 글자를 확인합니다. */
-const KW = /구렁이|구렝이|구링이|뱀|이무기|호랭이|호랑이|두꺼비|(?:(?<![가-힣])|(?<=왕))지네|(?:(?<![가-힣])|(?<=(?<![가-힣])[청황백흑쌍]))용(?=(?:왕|궁|꿈|소|머리|님|들)?(?:이라고|이라는|이라서|이었다|이가|이나|이란|이여|이야|이지|인데|이다|으로|에서|에게|한테|처럼|이|은|는|을|를|과|와|의|도|만|에|로)*(?![가-힣]))/g;
+const KW = /구렁덩덩|구렁이|배암|비암|살모사|살무사|독사|구렝이|구링이|뱀|이무기|호랭이|호랑이|두꺼비|(?:(?<![가-힣])|(?<=왕))지네|(?:(?<![가-힣])|(?<=(?<![가-힣])[청황백흑쌍]))용(?=(?:왕|궁|꿈|소|머리|님|들)?(?:이라고|이라는|이라서|이었다|이가|이나|이란|이여|이야|이지|인데|이다|으로|에서|에게|한테|처럼|이|은|는|을|를|과|와|의|도|만|에|로)*(?![가-힣]))/g;
 let fnTale = null;
 function rich(t) {
   fnTale = t;
@@ -399,7 +425,7 @@ function rich(t) {
       if (p[0] === "(" && !(n in t.notes)) return p;
       return `<button type="button" class="fn" data-fn="${n}" aria-label="각주 ${n}">${n}</button>`;
     }
-    return mark(esc(p).replace(KW, "<b>$&</b>"));
+    return mark(esc(p).replace(KW, '<b class="kw">$&</b>'));
   }).join("");
 }
 const closeFn = () => $("#fn-pop").classList.add("hidden");
@@ -653,14 +679,18 @@ function renderFilters() {
   $("#reset").classList.toggle("opacity-40", !chips.length);
 }
 
+function people(t) {
+  const r = [["조사자", t.surveyor], ["구연자", t.teller]].filter(x => x[1]);
+  return r.length ? `<div class="grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-1.5 items-start rounded-lg border border-line bg-paper px-3 py-2.5 text-sm leading-5">${r.map(([l, v]) =>
+    `<span class="px-1.5 rounded bg-leaf-soft text-xs font-bold text-leaf-deep leading-5">${l}</span><span class="clamp2 font-semibold text-ink">${hl(v)}</span>`).join("")}</div>` : "";
+}
 function cardHTML(t) {
   const list = viewMode === "list";
   const badge = `<span class="shrink-0 px-2 py-0.5 rounded-md bg-leaf text-ink text-xs font-bold">${hl(t.region || "지역 미상")}</span>`;
   const head = `<div class="flex items-center flex-wrap gap-2 pr-11">${badge}<span class="text-xs text-sub">No. ${esc(t.num)}</span></div>
     <h3 class="font-serif font-bold text-lg leading-snug ${list ? "" : "pr-11"}">${hl(t.title)}</h3>`;
-  const who = [t.surveyor && `조사자 ${hl(t.surveyor)}`, t.teller && `구연자 ${hl(t.teller)}`].filter(Boolean).join(" · ");
   const info = `<div class="flex flex-wrap gap-1.5">${TAG_KEYS.map(([k]) => tag(k, t[k])).join("")}</div>
-    ${who ? `<p class="text-xs text-sub">${who}</p>` : ""}
+    ${people(t)}
     ${t.summary ? `<p class="clamp2 text-sm text-sub leading-relaxed">${hl(t.summary)}</p>` : ""}
     ${t.reason ? `<p class="truncate text-xs text-leaf-deep bg-leaf-soft rounded-md px-2.5 py-1.5"><b>AI 근거</b> ${hl(t.reason)}</p>` : ""}`;
   return `<div class="relative flex">
@@ -804,7 +834,7 @@ function openModal(id, from) {
   ms_btn.onclick = () => { toggleScrap(t.id); ms_btn.setAttribute("aria-pressed", scraps.has(t.id)); };
   const ms = matchChina(t);
   $("#m-body").innerHTML = `<div class="p-5 sm:p-7 space-y-7">
-    ${t.surveyor || t.teller ? `<p class="text-sm text-sub">${[t.surveyor && `조사자 ${hl(t.surveyor)}`, t.teller && `구연자 ${hl(t.teller)}`].filter(Boolean).join(" · ")}</p>` : ""}
+    ${people(t)}
     ${[["AI 분석 근거 요약", t.summary], ["AI 분류 근거", t.reason]].filter(x => x[1]).map(([l, v]) => `<div class="rounded-xl bg-leaf-soft p-4 sm:p-5">
       <p class="text-sm font-bold text-leaf-deep mb-1.5">${l}</p>
       <p class="text-[15px] leading-relaxed">${hl(v)}</p>
