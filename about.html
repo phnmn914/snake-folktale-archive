@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>연구 소개</title><link rel="stylesheet" href="./style.css" /></head>
+<body><header class="topbar"><strong>설화 아카이브</strong><nav><a href="./index.html">목록</a><a href="./about.html">연구 소개</a></nav></header>
+<main class="container"><h1 id="aboutTitle">연구 소개</h1><div id="aboutUpdated" class="meta"></div><section id="aboutSections"></section></main>
+<script>fetch("./data/about_content.json").then(r=>r.json()).then(d=>{
+document.getElementById("aboutTitle").textContent=d.title||"연구 소개";
+document.getElementById("aboutUpdated").textContent=d.updated_at?`최종 업데이트: ${d.updated_at}`:"";
+const w=document.getElementById("aboutSections");
+(d.sections||[]).forEach(s=>{const el=document.createElement("article");el.className="tale-card";
+el.innerHTML=`<h2>${s.heading}</h2><p>${s.body}</p>`;w.appendChild(el);});}).catch(()=>{
+document.getElementById("aboutSections").innerHTML='<article class="tale-card"><p>연구 소개는 추후 업데이트 예정입니다.</p></article>';});</script></body></html>
