@@ -9,7 +9,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com/3.4.16"></script>
-<script src="data.js"></script>
 <script>
 if (window.tailwind) tailwind.config = {
   theme: { extend: {
@@ -191,104 +190,4 @@ if (window.tailwind) tailwind.config = {
   ];
   const SUGGEST_WORDS = ["업구렁이", "이무기", "승천", "은혜", "둔갑"];
   const TYPES = {
-    U: { name: "업구렁이", catch: "집안에 복을 부르는 터줏대감", color: "#4A7A1C", desc: "곳간 구석이나 대들보 위처럼 아늑한 자리를 좋아하는 느긋한 반려뱀이에요.", filter: { relation: "공존" } },
-    B: { name: "보은 구렁이", catch: "받은 사랑은 꼭 갚는 의리파", color: "#A86A12", desc: "처음 만난 날과 작은 친절을 오래 기억하는 다정한 반려뱀이에요.", filter: { relation: "보은" } },
-    I: { name: "이무기", catch: "용을 꿈꾸는 대기만성형", color: "#2F74A8", desc: "오랜 수행 끝에 하늘을 꿈꾸는 반려뱀이에요.", filter: { q: "이무기" } },
-    D: { name: "독사", catch: "선을 지키는 까칠한 경비대장", color: "#B54A43", desc: "규칙과 경계선을 확실히 지키는 반려뱀이에요.", filter: { relation: "대립" } }
-  };
-  const QUESTIONS = [
-    { q: "반려뱀을 데려온 첫날, 어디에 집을 꾸며 줄까요?", a: [["집 안 가장 아늑한 구석 자리", "U"], ["내 침대 옆", "B"], ["탁 트인 높은 창가", "I"], ["잠금장치 달린 공간", "D"]] },
-    { q: "반려뱀 이름을 짓는다면?", a: [["복덩이", "U"], ["단짝", "B"], ["용이", "I"], ["흑요", "D"]] },
-    { q: "주말에 반려뱀과 보내는 시간은?", a: [["집에서 같이 뒹굴뒹굴", "U"], ["동네 산책", "B"], ["산 넘고 물 건너 모험", "I"], ["각자 조용히 시간 보내기", "D"]] },
-    { q: "반려뱀에게 딱 하나 바란다면?", a: [["우리 집을 지켜 주기", "U"], ["내 마음을 알아주는 단짝", "B"], ["함께 쑥쑥 성장하기", "I"], ["낯선 사람 경계하기", "D"]] },
-    { q: "밤새 집 안을 헤집어 놓았어요!", a: [["복 들어올 자리 만드는 중", "U"], ["이유를 천천히 살펴본다", "B"], ["더 넓은 집을 알아본다", "I"], ["규칙을 다시 정한다", "D"]] },
-    { q: "친구가 '뱀을 왜 키워?'라고 묻는다면?", a: [["우리 집 복덩이거든", "U"], ["의리 있는 애가 없어", "B"], ["언젠가 용이 될 애야", "I"], ["매력이 있거든", "D"]] }
-  ];
-
-  const $ = s => document.querySelector(s);
-  const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const norm = v => String(v ?? "").replace(/[\s,·・/]/g, "");
-  const same = (a, b) => norm(a) === norm(b);
-  const pick = (obj, keys) => {
-    for (const k of keys) {
-      const val = obj && obj[k];
-      if (Array.isArray(val) && val.length) return val.join(", ");
-      if (val !== undefined && val !== null && String(val).trim() !== "") return String(val).trim();
-    }
-    return "";
-  };
-
-  let TALES = [], PROVINCES = [], DISTRICTS = {}, FILTER_GROUPS = [];
-  let scrappedIds = new Set();
-  try { scrappedIds = new Set(JSON.parse(localStorage.getItem(SCRAP_KEY) || "[]")); } catch (_) {}
-  let onlyScrapped = false;
-  const EMPTY = { q: "", form: "", relation: "", nature: "", province: "", district: "" };
-  const state = Object.assign({}, EMPTY);
-  let sortBy = "id", viewMode = "grid", step = -1, answers = [], currentModalTaleId = null;
-
-  function normalizeTales(rawList) {
-    const arr = Array.isArray(rawList) ? rawList : (rawList && Array.isArray(rawList.tales) ? rawList.tales : []);
-    return arr.map((r, i) => {
-      const rec = r && typeof r === "object" ? r : {};
-      const id = pick(rec, ["id", "seq_no", "번호", "설화번호"]) || String(i + 1);
-      const title = pick(rec, ["title", "제목", "설화명", "tale_title", "명칭"]) || ("설화 #" + id);
-      let prov = pick(rec, ["광역_지역", "province", "시도", "도"]);
-      let dist = pick(rec, ["세부_지역", "district", "시군구", "읍면동"]);
-      if (!prov) {
-        const reg = pick(rec, ["region", "지역", "채록지"]);
-        if (reg) { const parts = reg.split(/\s+/); prov = parts[0] || ""; if (!dist) dist = parts.slice(1).join(" "); }
-      }
-      const form = pick(rec, ["form", "등장_형태", "등장형태"]);
-      const relation = pick(rec, ["relation", "인간과의_관계", "관계"]);
-      const nature = pick(rec, ["nature", "서사의_성격", "성격"]);
-      const action = pick(rec, ["action", "행동_유형", "행동"]);
-      const collector = pick(rec, ["조사자", "collector", "채록자"]);
-      const narrator = pick(rec, ["구연자", "narrator", "제보자"]);
-      const summary = pick(rec, ["summary", "요약", "분석_요약", "줄거리"]);
-      const rawBody = pick(rec, ["body_for_web", "원문_정리본", "text", "원문"]);
-      const notes = Array.isArray(rec.footnotes) ? rec.footnotes : [];
-      const region = [prov, dist].filter(Boolean).join(" · ");
-      const _hay = [title, rawBody, summary, prov, dist, collector, narrator, form, relation, nature].join(" ").toLowerCase();
-      return { id, title, province: prov, district: dist, region, form, relation, nature, action, collector, narrator, summary, body_for_web: rawBody, footnotes: notes, _hay };
-    });
-  }
-
-  function showWarn(msg) {
-    const el = $("#data-warn");
-    if (!el) return;
-    el.textContent = msg;
-    el.classList.remove("hidden");
-  }
-
-  function saveScraps() {
-    try { localStorage.setItem(SCRAP_KEY, JSON.stringify([...scrappedIds])); } catch (_) {}
-    $("#scrap-filter").textContent = "스크랩만 보기 (" + scrappedIds.size + ")";
-    $("#scrap-filter").classList.toggle("bg-leaf-soft", onlyScrapped);
-    $("#scrap-filter").classList.toggle("border-leaf", onlyScrapped);
-  }
-  function toggleScrap(id) {
-    const key = String(id);
-    if (scrappedIds.has(key)) scrappedIds.delete(key); else scrappedIds.add(key);
-    saveScraps(); renderGrid(); syncModalScrap(key);
-  }
-  function syncModalScrap(id) {
-    const btn = $("#m-scrap");
-    if (!currentModalTaleId || String(currentModalTaleId) !== String(id)) return;
-    const saved = scrappedIds.has(String(id));
-    btn.textContent = saved ? "스크랩됨" : "스크랩";
-    btn.classList.toggle("saved", saved);
-  }
-
-  function formatStoryBody(tale) {
-    const raw = tale.body_for_web || "";
-    if (!raw) return "<span class='text-sub'>원문이 등록되지 않았습니다.</span>";
-    const noteMap = new Map((tale.footnotes || []).map(n => [String(n && n.num), n && n.text]));
-    const tokens = [];
-    let html = esc(raw).replace(/\[\[fn:(\d+)\]\]/g, (_, num) => {
-      const idx = tokens.length;
-      tokens.push({ num, text: noteMap.get(String(num)) || "각주 내용이 없습니다." });
-      return "@@FN_" + idx + "@@";
-    });
-    const kwRe = new RegExp("(" + KEYWORDS.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "g");
-    html = html.replace(kwRe, '<strong class="kw">$1</strong>');
-    const words = state.q.split(/\s+/).filter
+    U: { name: "업구렁이", catch: "
