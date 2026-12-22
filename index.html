@@ -809,17 +809,33 @@ function setChina(rows, label) {
   const seen = new Set();
   CHINA = rows.filter(r => r && typeof r === "object").map((r, i) => {
     const get = reader(r);
-    const o = { id: flat(get(["id"])) || "CN-" + (i + 1), title: flat(get(["title"])) || `중국 설화 ${i + 1}`,
-      source: flat(get(["source"])) || "출전 미상", summary: flat(get(["summary"])), content: lines(get(["body", "content"])) };
+    const soft = v => flat(v).replace(/\s*\n\s*/g, " ").replace(/[ \t\u00a0]{2,}/g, " ").trim();
+    const cut = x => x.replace(/[,.]+$/, "");
+    const parts = v => flat(v).replace(/\s*\n\s*/g, "  ").split(/\s{2,}/).map(x => cut(x.trim())).filter(Boolean)
+      .reduce((a, x) => { /^\(/.test(x) && a.length ? a[a.length - 1] += " " + x : a.push(x); return a; }, []).map(cut);
+    const o = { id: flat(get(["id", "번호"])) || "CN-" + (i + 1), title: soft(get(["title", "작품명", "제목", "설화_제목", "name"])) || `중국 설화 ${i + 1}`,
+      source: soft(get(["source", "출처", "출전"])) || "출전 미상",
+      summary: soft(get(["summary", "갈등_및_핵심_사건", "요약", "줄거리", "description"])),
+      era: soft(get(["era", "시대"])), snake: parts(get(["snake", "뱀의_속성"])).join(" · "),
+      characters: parts(get(["characters", "주요_등장인물"])).join(" · "), ending: soft(get(["ending", "결말_유형"])),
+      content: lines(get(["body", "content", "text", "원문", "원문_정리본", "본문", "내용", "full_text", "story"])).replace(/^["“”]+([\s\S]*?)["“”]+$/, "$1").trim(),
+      translation: lines(get(["translation", "한국어_요약_및_번역", "번역문", "번역"])).replace(/[ \t\u00a0]{2,}/g, " ") };
+    if (!o.summary) o.summary = o.translation;
+    if (!o.content) {   // 키 이름을 못 찾았을 때: 가장 긴 문자열을 원문으로 사용
+      const used = [o.title, o.summary, o.source, o.translation];
+      o.content = Object.values(r).filter(v => typeof v === "string" && v.trim().length >= 40 && !used.includes(v.trim())).sort((a, b) => b.length - a.length)[0]?.trim() || "";
+    }
+    o.sourceShort = o.source.replace(/\s*\([^)]*\)?/g, "").trim() || o.source;
     if (seen.has(o.id)) o.id += "#" + i;
     seen.add(o.id);
-    o.motif_tags = [...new Set(lines(get(["motif", "motif_tags"])).split(/[,，、;|\/·#\n]+/).map(x => x.trim()).filter(Boolean))];
-    o._hay = [o.title, o.source, o.summary, o.content, o.motif_tags.join(" ")].join(" ").toLowerCase();
+    o.motif_tags = [...new Set(lines(get(["motif", "motif_tags", "핵심_서사_유형", "모티프", "핵심_모티프", "tags"])).split(/\s{2,}|\n|(?<=\))\s+|[,，、;|·#]/).map(x => x.trim()).filter(Boolean))];
+    o._hay = [o.title, o.source, o.summary, o.content, o.translation, o.era, o.snake, o.characters, o.ending, o.motif_tags.join(" ")].join(" ").toLowerCase();
     return o;
   });
   ALL_MOTIFS = [...new Set(CHINA.flatMap(c => c.motif_tags))];
   cstate.motif = "";
-  $("#c-src").textContent = `※ 불러온 곳: ${label}`;
+  const miss = CHINA.filter(c => !c.content).length;
+  $("#c-src").textContent = `※ 불러온 곳: ${label} · 총 ${CHINA.length}편${miss ? ` · 원문을 찾지 못한 설화 ${miss}편 (body 키 확인 필요)` : ""}`;
   renderChina();
 }
 function loadChina() {
@@ -859,7 +875,7 @@ const has = (str, terms) => terms.some(w => str.includes(w));
 const MIN_SCORE = 2;
 function motifScore(t, c) {
   const kTag = koTagStr(t), kTxt = t.title + " " + t.summary;
-  const cTag = c.motif_tags.join(" "), cTxt = c.title + " " + c.summary;
+  const cTag = c.motif_tags.join(" "), cTxt = c.title + " " + c.summary + " " + c.translation;
   let score = 0; const hits = [];
   for (const m of MOTIF_CONCEPTS) {
     const a = has(kTag, m.terms), b = !m.tagOnly && has(kTxt, m.terms), x = has(cTag, m.terms), y = has(cTxt, m.terms);
@@ -955,10 +971,15 @@ function openChina(id, from) {
       <p class="text-sm font-bold mb-1.5" style="color:${CN}">줄거리 및 특징 요약</p>
       <p class="text-[15px] leading-relaxed">${esc(c.summary)}</p>
     </div>
+    ${[["시대", c.era], ["뱀의 속성", c.snake], ["주요 등장인물", c.characters], ["결말 유형", c.ending]].filter(x => x[1]).length ? `<dl class="grid sm:grid-cols-2 gap-3">${[["시대", c.era], ["뱀의 속성", c.snake], ["주요 등장인물", c.characters], ["결말 유형", c.ending]].filter(x => x[1]).map(([k, v]) => `<div class="rounded-xl border border-line bg-paper p-3.5"><dt class="text-xs font-bold text-sub mb-1">${k}</dt><dd class="text-[15px] leading-relaxed">${esc(v)}</dd></div>`).join("")}</dl>` : ""}
     <div>
-      <p class="text-sm font-bold text-sub mb-3">원문 · 번역문</p>
-      <div class="font-serif text-[16px] sm:text-[17px] leading-[2] whitespace-pre-line max-w-[64ch]">${esc(c.content) || "<span class='text-sub'>원문이 등록되지 않았습니다.</span>"}</div>
+      <p class="text-sm font-bold text-sub mb-3">원문</p>
+      <div lang="zh" class="font-serif text-[16px] sm:text-[17px] leading-[2] whitespace-pre-line max-w-[64ch]">${esc(c.content) || "<span class='text-sub'>원문이 등록되지 않았습니다.</span>"}</div>
     </div>
+    ${c.translation ? `<div>
+      <p class="text-sm font-bold text-sub mb-3">한국어 요약 · 번역</p>
+      <div class="text-[15px] leading-[1.9] whitespace-pre-line max-w-[64ch]">${esc(c.translation)}</div>
+    </div>` : ""}
     <section class="rounded-2xl border border-line bg-paper p-4 sm:p-5">
       <p class="text-sm font-bold text-leaf-ink">유사 모티프 한국 뱀 설화</p>
       ${ms.length ? `<div class="grid sm:grid-cols-2 md:grid-cols-3 gap-3 mt-3">${ms.map(({ t, hits }) => `
@@ -1003,7 +1024,7 @@ function openCompare(t, c, back) {
       ${row("출전", `<p class="text-[15px]">한국구비문학대계 · 설화 번호 ${esc(t.num)} · ${esc(t.region || "지역 미상")}</p>`, `<p class="text-[15px]">${esc(c.source)}</p>`)}
       ${row("분류 · 모티프", `<div class="flex flex-wrap gap-1.5">${TAG_KEYS.map(([k]) => tag(k, t[k])).join("")}</div>`, `<div class="flex flex-wrap gap-1.5">${c.motif_tags.map(m => motifChip(m, isHit(m, hits))).join("")}</div>`)}
       ${row("줄거리 · 분석 요약", `<p class="text-[15px] leading-relaxed">${esc(t.summary)}</p>`, `<p class="text-[15px] leading-relaxed">${esc(c.summary)}</p>`)}
-      ${row("원문", `<div class="font-serif text-[16px] leading-[2] whitespace-pre-line">${t.text ? rich(t) : "원문이 등록되지 않았습니다"}</div>`, `<div class="font-serif text-[16px] leading-[2] whitespace-pre-line">${esc(c.content) || "원문이 등록되지 않았습니다"}</div>`, "border-b-0")}
+      ${row("원문", `<div class="font-serif text-[16px] leading-[2] whitespace-pre-line">${t.text ? rich(t) : "원문이 등록되지 않았습니다"}</div>`, `<div class="font-serif text-[16px] leading-[2] whitespace-pre-line">${esc(c.content) || "원문이 등록되지 않았습니다"}</div>${c.translation ? `<div class="mt-3 pt-3 border-t border-line text-[15px] leading-relaxed text-sub"><b class="text-ink">한국어 요약 · 번역</b><br>${esc(c.translation)}</div>` : ""}`, "border-b-0")}
     </div>`;
   $("#m-body").querySelectorAll("[data-sw]").forEach(b => b.onclick = () => openCompare(t, CHINA.find(x => x.id === b.dataset.sw), back));
   showModal();
@@ -1022,7 +1043,7 @@ function renderChina() {
   $("#c-count").textContent = list.length;
   $("#c-grid").innerHTML = list.length ? list.map(c => `
     <button data-cn="${esc(c.id)}" class="text-left rounded-2xl bg-white border border-line p-5 hover:border-[#A23E2A] hover:shadow-md transition flex flex-col gap-3">
-      <span class="self-start px-2 py-0.5 rounded-md text-white text-xs font-bold max-w-full truncate" style="background:${CN}">${esc(c.source.split(/[,·]| 및 /)[0])}</span>
+      <span class="self-start px-2 py-0.5 rounded-md text-white text-xs font-bold max-w-full truncate" style="background:${CN}">${esc(c.sourceShort || c.source)}</span>
       <h3 class="font-serif font-bold text-lg leading-snug">${esc(c.title)}</h3>
       <div class="flex flex-wrap gap-1">${c.motif_tags.map(m => motifChip(m, m === cstate.motif)).join("")}</div>
       <p class="clamp2 text-sm text-sub leading-relaxed">${esc(c.summary)}</p>
