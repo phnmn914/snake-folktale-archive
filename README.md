@@ -83,5 +83,5 @@ LLM이 완전 분류 데이터로 판정한 총 270개의 데이터를 대상으
 >
 > **분석 코드 및 파이프라인** (`index.html` 미연동, 기록용)
 > - `scripts/01_extract_snake_tales.py` — 키워드 기반 1차 추출(851편)
-> - `scripts/02_classify_snake_tales.py` — `SnakeTaleSchema` 기반 Gemini 구조화 분류(`GEMINI_API_KEY`)
+> - `scripts/02_classify_snake_tales.py` — 데이터 스키마 기반 Gemini 구조화 분류(GEMINI_API_KEY)
 > - `scripts/03_merge_and_stats.py` — 병합, 중복 제거, 필터링 및 빈도/비율 집계
